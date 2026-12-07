@@ -61,9 +61,13 @@ drop=lambda key,pos: [x for x in D[key] if x[pos] not in NR]
 g=d.groupby(['c','ri','di','k'])['q'].sum(); D['skuEv']=drop('skuEv',1)+[[int(a),int(b),int(c),int(k),rd(v)] for (a,b,c,k),v in g.items() if v]
 # events: Revive ≥1 thùng/đơn → bit 1|2, Tea+ → 4, DE promo → 8
 F=collections.defaultdict(int)
+# SDO 2 theo tháng: T11/2026 = Tea+ (nhãn), từ T12/2026 = Coffee Energy (SP có 'coffee' + 'tăng lực/energy' trong tên)
+CE=lambda n: bool(re.search('coffee',str(n),re.I) and re.search('tăng lực|energy',str(n),re.I))
+d['sdo2']=d['Tên SP'].map(CE) if M>='2026-12' else (d['Nhãn Hàng']=='TEA+')
 for (o,c,ri,di,b),q in d.groupby(['Mã Đơn Hàng','c','ri','di','Nhãn Hàng'])['q'].sum().items():
   if q>=1 and b=='REVIVE': F[(c,ri,di)]|=3
-  if q>=1 and b=='TEA+': F[(c,ri,di)]|=4
+for (o,c,ri,di),q in d[d['sdo2']].groupby(['Mã Đơn Hàng','c','ri','di'])['q'].sum().items():
+  if q>=1: F[(c,ri,di)]|=4
 PR=set(D['promo'])
 for _,r in d[(d.qd>0)&d.ctkm.map(lambda s: bool(s&PR))].iterrows(): F[(r.c,r.ri,r.di)]|=8
 D['events']=drop('events',1)+[[int(a),int(b),int(c),f] for (a,b,c),f in F.items()]
@@ -108,7 +112,11 @@ for (c,ri,di),v in best.items():
 D['deMiss']=drop('deMiss',1)+dm
 # Tăng tồn & Combo Tea+ (per order with the CTKM code)
 for key,cnt in [('tt','minQ'),('cb','set')]:
-  X=D[key]; code=X['code']; per=X[cnt]
+  X=D[key]
+  if key=='tt' and X.get('m')!=M:
+    X=(D.get('ttH') or {}).get(M)
+    if not X: continue
+  code=X['code']; per=X[cnt]
   if key=='cb' and M not in X['ms']: continue
   rows=[]
   codes=set(X.get('codes') or [code])

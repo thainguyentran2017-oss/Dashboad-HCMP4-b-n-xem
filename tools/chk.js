@@ -1,0 +1,1 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();for(const f of ['sdo-de.html','sdo-de-share.html']){const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto('file:///home/claude/'+f);await p.waitForTimeout(2500);console.log(f,'errors',errs.length,errs.slice(0,3));}await b.close();})();

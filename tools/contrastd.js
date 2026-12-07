@@ -1,0 +1,8 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1500,height:1000},colorScheme:"dark"});await p.goto('file:///home/claude/sdo-de.html');await p.waitForTimeout(5000);
+const tabs=await p.evaluate(()=>[...document.querySelectorAll('[role=tab][id^=tab-]')].map(t=>t.id.slice(4)));const out=[];
+for(const t of tabs){await p.evaluate(t=>{try{setTab(t);const v=$('view-'+t);v.classList.remove('pickm');v.querySelectorAll('section.panel').forEach(x=>{x.classList.add('picked');try{x._open&&x._open()}catch(e){}})}catch(e){}},t);await p.waitForTimeout(1800);await p.evaluate(()=>window.cgRun&&cgRun());
+ const r=await p.evaluate(t=>{const P=s=>{const m=s.match(/[\d.]+/g);return m?m.map(Number):[0,0,0,0]};const L=c=>{const f=x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
+  const bgOf=e=>{for(;e;e=e.parentElement){const c=P(getComputedStyle(e).backgroundColor);if((c[3]??1)>0.5&&!(c.length===4&&c[3]===0))return c}return [255,255,255]};const bad=new Map();
+  document.getElementById('view-'+t).querySelectorAll('td,th,td *,th *').forEach(e=>{if(e.offsetParent===null)return;const tx=[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();if(!tx)return;const fg=P(getComputedStyle(e).color),bg=bgOf(e);const a=L(fg),b2=L(bg);const cr=(Math.max(a,b2)+.05)/(Math.min(a,b2)+.05);if(cr<2.2){const k=(e.closest('table')||{}).id+' '+e.tagName+'.'+e.className;if(!bad.has(k))bad.set(k,[tx.slice(0,25),cr.toFixed(2),String(fg),String(bg)])}});return [...bad].slice(0,8)},t);
+ if(r.length)out.push(t+' '+JSON.stringify(r));}
+console.log(out.join('\n')||'all ok');await b.close()})();
