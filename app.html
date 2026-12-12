@@ -5986,6 +5986,15 @@ const ttPay = x => true, clPay = x => x.kn === 'OFF' && x.t1 >= 30 - 1e-9;
 const loyHead = m => `<th colspan="7" class="h8 gs">Loyalty lũy kế T1 – T${+m.slice(5)}/2026</th>`;
 const loySub = `<th class="h8 gs">Target đến T${+LOY_TO.slice(5)}</th><th class="h8">Thực hiện đến T${+LOY_TO.slice(5)}</th><th class="h8">Tổng chỉ tiêu</th><th class="h8">Thực hiện</th><th class="h8">+/-</th><th class="h8">Tổng tiền</th><th class="h8">Số tháng đạt</th>`;
 const loyF = v => fmt(Math.round(v * 10) / 10);
+const LOY_GB = [['ok', 'Đạt (vượt +)'], ['0', 'Đạt (0 · vừa đủ)'], ['1a', '−1 → −3'], ['1b', '−4 → −5'], ['1', '−6 → −10'], ['2', '−11 → −20'], ['3', '−21 → −30'], ['4', '−31 → −50'], ['5', '−51 → −100'], ['6', 'Dưới −100'], ['na', 'Không có Loyalty']];
+const loyGb = y => { if (!y || (!y.t && !y.a)) return 'na'; const g = y.g; return g > 1e-9 ? 'ok' : g >= -1e-9 ? '0' : -g <= 3 ? '1a' : -g <= 5 ? '1b' : -g <= 10 ? '1' : -g <= 20 ? '2' : -g <= 30 ? '3' : -g <= 50 ? '4' : -g <= 100 ? '5' : '6'; };
+const loyNb = x => String((x.ly || {}).n || 0);
+const loyPass = (x, F, skip) => !(skip !== 'lg' && F.lg.size && !F.lg.has(loyGb(x.ly))) && !(skip !== 'ln' && F.ln.size && !F.ln.has(loyNb(x)));
+function loyPanel(k, rows, F, cb){
+  if (k === 'lg') return LOY_GB.map(([v, l]) => [v, l, rows.filter(x => loyGb(x.ly) === v).length]).filter(z => z[2] || F.lg.has(z[0])).map(([v, l, n]) => cb(v, l, F.lg.has(v), n)).join('');
+  const cnt = new Map(); rows.forEach(x => { const v = loyNb(x); cnt.set(v, (cnt.get(v) || 0) + 1); }); F.ln.forEach(v => cnt.has(v) || cnt.set(v, 0));
+  return [...cnt.keys()].sort((a, b) => b - a).map(v => cb(v, v + ' tháng', F.ln.has(v), cnt.get(v))).join('');
+}
 function loyCells(y){
   return `<td class="num">${y.t0 ? loyF(y.t0) : ''}</td><td class="num">${y.a0 ? loyF(y.a0) : ''}</td><td class="num">${y.t ? loyF(y.t) : ''}</td><td class="num">${y.a ? loyF(y.a) : ''}</td><td class="num ${y.g >= 0 ? 'up' : 'dn'}"><b>${!y.t && !y.a ? '' : (y.g > 0 ? '+' : y.g < 0 ? '−' : '') + loyF(Math.abs(y.g))}</b></td>` +
     `<td class="num">${y.mo ? fmt(y.mo) : ''}</td><td class="c ${y.n >= 8 ? 'up' : ''}"><b>${y.n || ''}</b></td>`;
@@ -6216,7 +6225,7 @@ function ttCmp(X){
   $('tCmp').innerHTML = X.rows.length ? h : '';
 }
 // list filters (Đạt/Rớt, VĐS, % Thực đạt, Còn thiếu, Còn thiếu VĐS) as drop-down check lists, like Excel filters
-const TT_FL = {dr: new Set(), vds: new Set(), pct: {lv: 2, s: new Set()}, gap: {lv: 2, s: new Set()}, gv: new Set()};
+const TT_FL = {dr: new Set(), vds: new Set(), pct: {lv: 2, s: new Set()}, gap: {lv: 2, s: new Set()}, gv: new Set(), lg: new Set(), ln: new Set()};
 const TT_GB = [['ok', 'Đạt (vượt +)'], ['0', 'Đạt (0 · vừa đủ)'], ['1a', '−1 → −3'], ['1b', '−4 → −5'], ['1', '−6 → −10'], ['2', '−11 → −20'], ['3', '−21 → −30'], ['4', '−31 → −50'], ['5', '−51 → −100'], ['6', 'Dưới −100']];
 const ttGb = g => g > 1e-9 ? 'ok' : g >= -1e-9 ? '0' : -g <= 3 ? '1a' : -g <= 5 ? '1b' : -g <= 10 ? '1' : -g <= 20 ? '2' : -g <= 30 ? '3' : -g <= 50 ? '4' : -g <= 100 ? '5' : '6';
 let TT_LAST = null, TT_DUP = new Map();
@@ -6228,16 +6237,17 @@ function ttPass(x, skip){
   if (skip !== 'pct' && F.pct.s.size && !F.pct.s.has(ttPv(x, F.pct.lv))) return false;
   if (skip !== 'gap' && F.gap.s.size && !F.gap.s.has(ttGb(F.gap.lv === 1 ? x.g1 : x.g2))) return false;
   if (skip !== 'gv' && F.gv.size && !F.gv.has(ttGb(x.dk1 ? 1 : x.gv))) return false;
+  if (!loyPass(x, F, skip)) return false;
   return true;
 }
-const TT_DD = [['dr', 'Đạt/Rớt'], ['vds', 'VĐS'], ['pct', '% Thực đạt'], ['gap', 'Còn thiếu'], ['gv', 'Còn thiếu VĐS']];
+const TT_DD = [['dr', 'Đạt/Rớt'], ['vds', 'VĐS'], ['pct', '% Thực đạt'], ['gap', 'Còn thiếu'], ['gv', 'Còn thiếu VĐS'], ['lg', 'Loyalty: SL còn thiếu'], ['ln', 'Loyalty: Số tháng đạt']];
 function ttBar(){
   if ($('tLStat').dataset.init) return; $('tLStat').dataset.init = '1';
   $('tLStat').innerHTML = TT_DD.map(([k, t]) => `<div class="ddf" data-f="${k}"><button type="button" class="ddb">${t} <span class="bn" hidden></span> ▾</button><div class="ddp" hidden></div></div>`).join('') +
     '<button type="button" class="reset" data-clrall="1">Bỏ lọc</button>';
 }
 function ttBadges(){
-  const n = {dr: TT_FL.dr.size, vds: TT_FL.vds.size, pct: TT_FL.pct.s.size, gap: TT_FL.gap.s.size, gv: TT_FL.gv.size};
+  const n = {dr: TT_FL.dr.size, vds: TT_FL.vds.size, pct: TT_FL.pct.s.size, gap: TT_FL.gap.s.size, gv: TT_FL.gv.size, lg: TT_FL.lg.size, ln: TT_FL.ln.size};
   $('tLStat').querySelectorAll('.ddf').forEach(d => { const b = d.querySelector('.bn'), v = n[d.dataset.f]; b.hidden = !v; b.textContent = v; d.classList.toggle('on', !!v); });
 }
 function ttPanel(k){
@@ -6245,7 +6255,8 @@ function ttPanel(k){
   const cb = (v, l, on, n) => `<label><input type="checkbox" value="${v}" ${on ? 'checked' : ''}> ${l}${n != null ? ` <span class="sub">(${fmt(n)})</span>` : ''}</label>`;
   const lvSel = lv => `<div class="ddlv">Mức: <button type="button" data-lv="1" aria-pressed="${lv === 1}">Mức 1 (LRB−AQF)</button><button type="button" data-lv="2" aria-pressed="${lv === 2}">Mức 2 (${ttM2($('tMonth').value)})</button></div>`;
   let h = '';
-  if (k === 'dr') h = ['1', '2'].map(lv => `<div class="ddg"><b>Mức ${lv}</b>${cb(lv + 'd', 'Đạt', TT_FL.dr.has(lv + 'd'), rows.filter(x => lv === '1' ? x.ok1 : x.ok2).length)}${cb(lv + 'r', 'Rớt', TT_FL.dr.has(lv + 'r'), rows.filter(x => !(lv === '1' ? x.ok1 : x.ok2)).length)}</div>`).join('');
+  if (k === 'lg' || k === 'ln') h = loyPanel(k, rows, TT_FL, cb);
+  else if (k === 'dr') h = ['1', '2'].map(lv => `<div class="ddg"><b>Mức ${lv}</b>${cb(lv + 'd', 'Đạt', TT_FL.dr.has(lv + 'd'), rows.filter(x => lv === '1' ? x.ok1 : x.ok2).length)}${cb(lv + 'r', 'Rớt', TT_FL.dr.has(lv + 'r'), rows.filter(x => !(lv === '1' ? x.ok1 : x.ok2)).length)}</div>`).join('');
   else if (k === 'vds') h = cb('d', 'Đạt', TT_FL.vds.has('d'), rows.filter(x => x.vOk).length) + cb('r', 'Rớt', TT_FL.vds.has('r'), rows.filter(x => !x.vOk).length);
   else if (k === 'pct'){ const lv = TT_FL.pct.lv, cnt = new Map(); rows.forEach(x => { const v = ttPv(x, lv); cnt.set(v, (cnt.get(v) || 0) + 1); });
     const vals = [...cnt.keys()].sort((a, b) => (parseFloat(b.replace(',', '.')) || -1) - (parseFloat(a.replace(',', '.')) || -1));
@@ -6260,6 +6271,7 @@ function ttList(X){
   ttBar();
   const all = X.rows, q = TT_Q.trim().toLowerCase();
   TT_LAST = all;
+  for (const x of all) x.ly = loyOf(x, X.m, false);
   // same account number on several customers of the Titan list
   TT_DUP = new Map(); for (const x of all){ const a = TACC[x.c]; if (a && a[0]) (TT_DUP.get(a[0]) || TT_DUP.set(a[0], []).get(a[0])).push(x); }
   const ds = [...new Set(all.flatMap(x => ((CI[x.c] || [])[4] || '').split(',').filter(Boolean)))].sort((a, b) => a - b);
@@ -6304,7 +6316,7 @@ function dupPop(stk){
 
 $('tLStat').addEventListener('click', e => {
   e.stopPropagation();
-  if (e.target.closest('[data-clrall]')){ TT_FL.dr.clear(); TT_FL.vds.clear(); TT_FL.pct.s.clear(); TT_FL.gap.s.clear(); TT_FL.gv.clear(); $('tLStat').querySelectorAll('.ddp').forEach(p => p.hidden = true); TT_N = 200; renderTitan(); return; }
+  if (e.target.closest('[data-clrall]')){ TT_FL.dr.clear(); TT_FL.vds.clear(); TT_FL.pct.s.clear(); TT_FL.gap.s.clear(); TT_FL.gv.clear(); TT_FL.lg.clear(); TT_FL.ln.clear(); $('tLStat').querySelectorAll('.ddp').forEach(p => p.hidden = true); TT_N = 200; renderTitan(); return; }
   const d = e.target.closest('.ddf'); if (!d) return; const k = d.dataset.f, p = d.querySelector('.ddp');
   if (e.target.closest('.ddb')){ const open = p.hidden; $('tLStat').querySelectorAll('.ddp').forEach(x => x.hidden = true); if (open){ ttPanel(k); p.hidden = false; } return; }
   if (e.target.closest('[data-done]')){ p.hidden = true; return; }
@@ -6722,7 +6734,7 @@ function clCmp(X){
   $('lCmp').innerHTML = X.rows.length ? h : '';
 }
 // list filters (Đạt/Rớt, VĐS, % Thực đạt, Còn thiếu, Còn thiếu VĐS) as drop-down check lists, like Excel filters
-const CL_FL = {dr: new Set(), vds: new Set(), pct: {lv: 2, s: new Set()}, gap: {lv: 2, s: new Set()}, gv: new Set()};
+const CL_FL = {dr: new Set(), vds: new Set(), pct: {lv: 2, s: new Set()}, gap: {lv: 2, s: new Set()}, gv: new Set(), lg: new Set(), ln: new Set()};
 const CL_GB = [['ok', 'Đạt (vượt +)'], ['0', 'Đạt (0 · vừa đủ)'], ['1a', '−1 → −3'], ['1b', '−4 → −5'], ['1', '−6 → −10'], ['2', '−11 → −20'], ['3', '−21 → −30'], ['4', '−31 → −50'], ['5', '−51 → −100'], ['6', 'Dưới −100']];
 const clGb = g => g > 1e-9 ? 'ok' : g >= -1e-9 ? '0' : -g <= 3 ? '1a' : -g <= 5 ? '1b' : -g <= 10 ? '1' : -g <= 20 ? '2' : -g <= 30 ? '3' : -g <= 50 ? '4' : -g <= 100 ? '5' : '6';
 const clGvB = x => !x.el ? 'na' : clGb(x.dk1 ? 1 : x.gv);
@@ -6735,16 +6747,17 @@ function clPass(x, skip){
   if (skip !== 'pct' && F.pct.s.size && !F.pct.s.has(clPv(x, F.pct.lv))) return false;
   if (skip !== 'gap' && F.gap.s.size && !F.gap.s.has(clGb(F.gap.lv === 1 ? x.g1 : x.g2))) return false;
   if (skip !== 'gv' && F.gv.size && !F.gv.has(clGvB(x))) return false;
+  if (!loyPass(x, F, skip)) return false;
   return true;
 }
-const CL_DD = [['dr', 'Đạt/Rớt'], ['vds', 'VĐS'], ['pct', '% Thực đạt'], ['gap', 'Còn thiếu'], ['gv', 'Còn thiếu VĐS']];
+const CL_DD = [['dr', 'Đạt/Rớt'], ['vds', 'VĐS'], ['pct', '% Thực đạt'], ['gap', 'Còn thiếu'], ['gv', 'Còn thiếu VĐS'], ['lg', 'Loyalty: SL còn thiếu'], ['ln', 'Loyalty: Số tháng đạt']];
 function clBar(){
   if ($('lLStat').dataset.init) return; $('lLStat').dataset.init = '1';
   $('lLStat').innerHTML = CL_DD.map(([k, t]) => `<div class="ddf" data-f="${k}"><button type="button" class="ddb">${t} <span class="bn" hidden></span> ▾</button><div class="ddp" hidden></div></div>`).join('') +
     '<button type="button" class="reset" data-clrall="1">Bỏ lọc</button>';
 }
 function clBadges(){
-  const n = {dr: CL_FL.dr.size, vds: CL_FL.vds.size, pct: CL_FL.pct.s.size, gap: CL_FL.gap.s.size, gv: CL_FL.gv.size};
+  const n = {dr: CL_FL.dr.size, vds: CL_FL.vds.size, pct: CL_FL.pct.s.size, gap: CL_FL.gap.s.size, gv: CL_FL.gv.size, lg: CL_FL.lg.size, ln: CL_FL.ln.size};
   $('lLStat').querySelectorAll('.ddf').forEach(d => { const b = d.querySelector('.bn'), v = n[d.dataset.f]; b.hidden = !v; b.textContent = v; d.classList.toggle('on', !!v); });
 }
 function clPanel(k){
@@ -6752,7 +6765,8 @@ function clPanel(k){
   const cb = (v, l, on, n) => `<label><input type="checkbox" value="${v}" ${on ? 'checked' : ''}> ${l}${n != null ? ` <span class="sub">(${fmt(n)})</span>` : ''}</label>`;
   const lvSel = lv => `<div class="ddlv">Mức: <button type="button" data-lv="1" aria-pressed="${lv === 1}">Mức 1 (LRB−AQF)</button><button type="button" data-lv="2" aria-pressed="${lv === 2}">Mức 2 (LRB)</button></div>`;
   let h = '';
-  if (k === 'dr') h = ['1', '2'].map(lv => `<div class="ddg"><b>Mức ${lv}</b>${cb(lv + 'd', 'Đạt', CL_FL.dr.has(lv + 'd'), rows.filter(x => lv === '1' ? x.ok1 : x.ok2).length)}${cb(lv + 'r', 'Rớt', CL_FL.dr.has(lv + 'r'), rows.filter(x => !(lv === '1' ? x.ok1 : x.ok2)).length)}</div>`).join('');
+  if (k === 'lg' || k === 'ln') h = loyPanel(k, rows, CL_FL, cb);
+  else if (k === 'dr') h = ['1', '2'].map(lv => `<div class="ddg"><b>Mức ${lv}</b>${cb(lv + 'd', 'Đạt', CL_FL.dr.has(lv + 'd'), rows.filter(x => lv === '1' ? x.ok1 : x.ok2).length)}${cb(lv + 'r', 'Rớt', CL_FL.dr.has(lv + 'r'), rows.filter(x => !(lv === '1' ? x.ok1 : x.ok2)).length)}</div>`).join('');
   else if (k === 'vds') h = cb('d', 'Đạt', CL_FL.vds.has('d'), rows.filter(x => x.vOk).length) + cb('r', 'Rớt', CL_FL.vds.has('r'), rows.filter(x => x.el && !x.vOk).length) + cb('na', 'Không áp dụng', CL_FL.vds.has('na'), rows.filter(x => !x.el).length);
   else if (k === 'pct'){ const lv = CL_FL.pct.lv, cnt = new Map(); rows.forEach(x => { const v = clPv(x, lv); cnt.set(v, (cnt.get(v) || 0) + 1); });
     const vals = [...cnt.keys()].sort((a, b) => (parseFloat(b.replace(',', '.')) || -1) - (parseFloat(a.replace(',', '.')) || -1));
@@ -6766,6 +6780,7 @@ function clList(X){
   clBar();
   const all = X.rows, q = CL_Q.trim().toLowerCase();
   CL_LAST = all;
+  for (const x of all) x.ly = loyOf(x, X.m, false);
   // same account number on several customers of the Club list
   CL_DUP = new Map(); for (const x of all){ const a = CLACC[x.c]; if (a && a[0]) (CL_DUP.get(a[0]) || CL_DUP.set(a[0], []).get(a[0])).push(x); }
   const ds = [...new Set(all.flatMap(x => ((CI[x.c] || [])[4] || '').split(',').filter(Boolean)))].sort((a, b) => a - b);
@@ -6808,7 +6823,7 @@ function clDupPop(stk){
 
 $('lLStat').addEventListener('click', e => {
   e.stopPropagation();
-  if (e.target.closest('[data-clrall]')){ CL_FL.dr.clear(); CL_FL.vds.clear(); CL_FL.pct.s.clear(); CL_FL.gap.s.clear(); CL_FL.gv.clear(); $('lLStat').querySelectorAll('.ddp').forEach(p => p.hidden = true); CL_N = 200; renderClub(); return; }
+  if (e.target.closest('[data-clrall]')){ CL_FL.dr.clear(); CL_FL.vds.clear(); CL_FL.pct.s.clear(); CL_FL.gap.s.clear(); CL_FL.gv.clear(); CL_FL.lg.clear(); CL_FL.ln.clear(); $('lLStat').querySelectorAll('.ddp').forEach(p => p.hidden = true); CL_N = 200; renderClub(); return; }
   const d = e.target.closest('.ddf'); if (!d) return; const k = d.dataset.f, p = d.querySelector('.ddp');
   if (e.target.closest('.ddb')){ const open = p.hidden; $('lLStat').querySelectorAll('.ddp').forEach(x => x.hidden = true); if (open){ clPanel(k); p.hidden = false; } return; }
   if (e.target.closest('[data-done]')){ p.hidden = true; return; }
