@@ -4223,7 +4223,7 @@ function ktMonthSku(m){
   KT_SK.set(m, n); return n;
 }
 function ktRows(){
-  const [a, b] = dayRange('k'), m = DATES[b].slice(0, 7), routes = skuRoutes(), RI = new Map(routes.map(r => [r.i, r])), DX = deCtSku(b);
+  const [a, b] = dayRange('k'), m = DATES[b].slice(0, 7), routes = selRoutes('k'), RI = new Map(routes.map(r => [r.i, r])), DX = deCtSku(b);
   const acc = new Map(), own = new Map();
   for (const r of routes) for (const c of r.kh || []) own.set(c, r);
   for (const [c, ri, di, k, q] of DATA.skuEv){ if (di < a || di > b || !(q > 0)) continue; const r = own.get(c) || RI.get(ri); if (!r) continue; if (!own.has(c)) own.set(c, r);
