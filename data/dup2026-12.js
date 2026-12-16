@@ -1,0 +1,44 @@
+window.DUPCHK={"from": "01/12/2026", "to": "12/12/2026", "asof": "12/12/2026 13:00", "n": 4625, "nkh": 1124, "img": "data/dupimg2026-12.js", "rt": [["197RP35001", "Phạm Phước Tuấn", 914, 188, 5], ["197RP35002", "Phạm Nữ Ngọc Thanh", 633, 178, 15], ["197RP35003", "Nguyễn Thị Diễm My", 657, 177, 2], ["197RP35006", "Nguyễn Văn Lộc", 698, 180, 10], ["197RP35007", "Trần Ngọc Huy", 720, 174, 4], ["197RP35008", "Phan Thị Lâm", 687, 187, 14], ["197RWS0001", "WSR082_Phan Hồng Hạnh", 316, 40, 2]], "g": []};
+/* Rà soát ảnh trùng khác khách hàng (DMS · Danh sách hình ảnh trưng bày) — chỉ bảng chính */
+(function(){
+  const X = window.DUPCHK; if (!X) return;
+  const $$ = id => document.getElementById(id), E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const dl = t => t ? t.slice(8, 10) + '/' + t.slice(5, 7) + ' ' + t.slice(11, 16) : '';
+  const st = document.createElement('style');
+  st.textContent = `#dupBox .dupsum{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}#dupBox .dupk{border:1.5px solid #1e3a8a;border-radius:10px;padding:6px 12px;background:#eff6ff;color:#0f172a;font-size:13px}#dupBox .dupk b{font-size:18px;color:#1e3a8a;margin-right:4px}#dupBox .dupk.bad{border-color:#b91c1c;background:#fee2e2}#dupBox .dupk.bad b{color:#991b1b}
+#dupBox table{border-collapse:collapse;width:100%;font-size:12.5px;margin-bottom:10px}#dupBox th{background:#dbeafe;color:#0f172a;font-weight:800;border:1px solid #94a3b8;padding:5px 4px;text-align:center}#dupBox td{border:1px solid #cbd5e1;padding:4px;color:#0f172a;background:#fff;vertical-align:middle}#dupBox td.c{text-align:center}#dupBox tr.g0 td{background:#ffffff}#dupBox tr.g1 td{background:#f1f5f9}#dupBox td.gfirst{border-top:2.5px solid #475569}#dupBox td.dn{color:#b91c1c;font-weight:700}#dupBox td small{display:block;color:#475569;font-size:11px}
+#dupBox h3{margin:8px 0 4px;font-size:14px;color:#0f172a}#dupBox .dupv{font:inherit;font-weight:700;border:1.5px solid #1e3a8a;background:#fff;color:#1e3a8a;border-radius:7px;padding:3px 10px;cursor:pointer}#dupBox .dupv:hover{background:#1e3a8a;color:#fff}
+#dupModal{position:fixed;inset:0;z-index:99;background:rgba(15,23,42,.88);display:flex;flex-direction:column;padding:12px;overflow:auto}#dupModal[hidden]{display:none}#dupModal .dmh{display:flex;justify-content:space-between;align-items:center;color:#fff;gap:10px;margin-bottom:8px}#dupModal .dmh button{font:inherit;font-weight:800;background:#fff;color:#0f172a;border:0;border-radius:8px;padding:6px 14px;cursor:pointer}#dupModal .dmg{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px}#dupModal figure{margin:0;background:#fff;border-radius:8px;padding:6px}#dupModal img{width:100%;height:auto;display:block;border-radius:4px}#dupModal figcaption{color:#0f172a;font-size:13px;padding:4px 2px}#dupModal figcaption b{color:#1e3a8a}
+@media (max-width:760px){#dupBox .dtw{overflow-x:auto}#dupBox table td:nth-child(2),#dupBox table th:nth-child(2){position:sticky;left:0;z-index:1}}`;
+  document.head.appendChild(st);
+  if (typeof VIEW_GATE !== 'undefined' && VIEW_GATE) return;
+  const av = $$('view-ai'); if (!av || $$('hDup')) return;
+  const sec = document.createElement('section'); sec.className = 'panel'; sec.setAttribute('aria-labelledby', 'hDup');
+  sec.innerHTML = '<div class="ph"><h2 id="hDup">Rà soát ảnh trùng khác khách hàng (DMS)</h2><div class="exp"><button type="button" class="xbtn" id="dupXls"><span>⬇ Tải Excel</span></button><span id="dupMsg" class="sub" role="status"></span></div></div><div id="dupBox"></div>';
+  const ref = av.querySelector('section.panel[aria-labelledby="haEv"]'); ref ? av.insertBefore(sec, ref) : av.appendChild(sec);
+  if (typeof cpCopy === 'function'){ const c = document.createElement('button'); c.type = 'button'; c.className = 'xbtn cpimg'; c.title = 'Copy ảnh bảng đang xem để dán vào Zalo'; c.innerHTML = '<span>📋 Copy ảnh</span>'; c.addEventListener('click', () => cpCopy(c)); sec.querySelector('.exp').prepend(c); }
+  const box = $$('dupBox');
+  const G = X.g, nG = G.length, KH = new Set(), RT = {};
+  G.forEach((g, gi) => g.forEach(p => { KH.add(p.c); (RT[p.rt] = RT[p.rt] || {nv: p.nv, g: new Set(), kh: new Set(), n: 0}); RT[p.rt].g.add(gi); RT[p.rt].kh.add(p.c); RT[p.rt].n++; }));
+  let h = `<div class="sub" style="margin:2px 0 6px">Dữ liệu DMS từ ${E(X.from)} đến ${E(X.to)} · đã so <b>${(X.n || 0).toLocaleString('vi-VN')}</b> ảnh của <b>${(X.nkh || 0).toLocaleString('vi-VN')}</b> KH · cập nhật ${E(X.asof)}</div>`;
+  h += `<div class="dupsum"><div class="dupk ${nG ? 'bad' : ''}"><b>${nG}</b>nhóm ảnh trùng khác KH</div><div class="dupk ${nG ? 'bad' : ''}"><b>${KH.size}</b>KH liên quan</div><div class="dupk"><b>${Object.keys(RT).length}</b>tuyến có ảnh trùng</div></div>`;
+  const T = (X.rt || []).map(r => [r[0], r[1], r[2], r[3], (RT[r[0]] || {g: new Set()}).g.size, (RT[r[0]] || {kh: new Set()}).kh.size, r[4]]);
+  const S = T.reduce((a, r) => [a[0] + r[2], a[1] + r[3], a[2] + r[4], a[3] + r[5], a[4] + r[6]], [0, 0, 0, 0, 0]);
+  h += '<h3>Tổng hợp theo tuyến</h3><div class="dtw"><table id="dupT1"><thead><tr><th>STT</th><th>Mã Route</th><th>Nhân viên</th><th>Số ảnh đã so</th><th>Số KH có ảnh</th><th>Nhóm ảnh trùng khác KH</th><th>KH liên quan</th><th>Ảnh lỗi không mở được</th></tr></thead><tbody>' +
+    T.map((r, i) => `<tr><td class="c">${i + 1}</td><td class="c">${E(r[0])}</td><td>${E(r[1])}</td><td class="c">${r[2].toLocaleString('vi-VN')}</td><td class="c">${r[3]}</td><td class="c ${r[4] ? 'dn' : ''}">${r[4] || ''}</td><td class="c ${r[5] ? 'dn' : ''}">${r[5] || ''}</td><td class="c">${r[6] || ''}</td></tr>`).join('') +
+    `<tr><td class="c" colspan="3"><b>Tổng</b></td><td class="c"><b>${S[0].toLocaleString('vi-VN')}</b></td><td class="c"><b>${S[1]}</b></td><td class="c ${S[2] ? 'dn' : ''}"><b>${S[2] || ''}</b></td><td class="c"><b>${S[3] || ''}</b></td><td class="c"><b>${S[4] || ''}</b></td></tr></tbody></table></div>`;
+  if (!nG){ box.innerHTML = h + '<h3>Danh sách ảnh trùng nhưng khác khách hàng</h3><div class="sub" style="padding:8px;border:1.5px solid #15803d;border-radius:8px;background:#f0fdf4;color:#14532d"><b>Không phát hiện ảnh nào bị dùng cho 2 khách hàng khác nhau.</b></div>'; return; }
+  h += '<h3>Danh sách ảnh trùng nhưng khác khách hàng</h3><div class="dtw"><table id="dupT2"><thead><tr><th>Nhóm</th><th>Tên KH</th><th>Mã KH</th><th>Mã Route</th><th>Nhân viên</th><th>Chỉ tiêu chụp</th><th>Thời gian ghi nhận</th><th>Mức giống</th><th>Xem ảnh</th></tr></thead><tbody>';
+  G.forEach((g, gi) => g.forEach((p, k) => { h += `<tr class="g${gi % 2}"><td class="c ${k ? '' : 'gfirst'}">${k ? '' : '<b>' + (gi + 1) + '</b>'}</td><td class="${k ? '' : 'gfirst'}"><b>${E(p.n)}</b></td><td class="c ${k ? '' : 'gfirst'}">${E(p.c)}</td><td class="c ${k ? '' : 'gfirst'}">${E(p.rt)}</td><td class="${k ? '' : 'gfirst'}">${E(p.nv)}</td><td class="${k ? '' : 'gfirst'}">${E(p.ct)}<small>${E(p.pg)}</small></td><td class="c ${k ? '' : 'gfirst'}">${dl(p.t)}</td><td class="c ${k ? '' : 'gfirst'} ${p.s === 'Giống hệt' ? 'dn' : ''}">${k ? E(p.s) : 'Ảnh gốc'}</td>` +
+    (k ? '' : `<td class="c gfirst" rowspan="${g.length}"><button type="button" class="dupv" data-g="${gi}">Xem ${g.length} ảnh</button></td>`) + '</tr>'; }));
+  box.innerHTML = h + '</tbody></table></div>';
+  const md = document.createElement('div'); md.id = 'dupModal'; md.hidden = true; document.body.appendChild(md);
+  let loading = null; const need = () => window.DUP_IMG ? Promise.resolve() : (loading = loading || new Promise(r => { const s = document.createElement('script'); s.src = X.img; s.onload = s.onerror = r; document.body.appendChild(s); }));
+  box.addEventListener('click', async e => { const b = e.target.closest('.dupv'); if (!b) return; const g = G[+b.dataset.g];
+    md.innerHTML = `<div class="dmh"><b>Nhóm ${+b.dataset.g + 1} · ${g.length} ảnh giống nhau của ${new Set(g.map(p => p.c)).size} KH khác nhau</b><button type="button">✕ Đóng</button></div><div class="dmg">Đang tải ảnh…</div>`; md.hidden = false;
+    await need(); const I = window.DUP_IMG || {};
+    md.querySelector('.dmg').innerHTML = g.map(p => `<figure>${I[p.k] ? `<img src="${I[p.k]}" alt="Ảnh ${E(p.n)}">` : '<div class="sub">Chưa có ảnh</div>'}<figcaption><b>${E(p.n)}</b> · ${E(p.c)}<br>${E(p.rt)} · ${E(p.nv)} · ${E(p.ct)} · ${dl(p.t)}</figcaption></figure>`).join(''); });
+  md.addEventListener('click', e => { if (e.target === md || e.target.closest('.dmh button')) md.hidden = true; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') md.hidden = true; });
+  const xb = $$('dupXls'); if (xb) xb.addEventListener('click', () => { try { tableXls($$('dupT2'), 'RÀ SOÁT ẢNH TRÙNG KHÁC KHÁCH HÀNG', `Ảnh DMS ${X.from} – ${X.to}`, `Anh_trung_khac_KH_${X.to.replace(/\//g, '-')}.xlsx`, $$('dupMsg')); } catch(err){ console.warn(err); } });
+})();
