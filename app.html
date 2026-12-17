@@ -6016,7 +6016,7 @@ function ctMonthRows(m){
   CTM_CACHE.set(m, rows); return rows;
 }
 
-let AI_TYPE = '', AI_STAT = '', AI_Q = '', AI_N = 200, AI_THU = '', AI_LAST = null;
+const AI_TYS = new Set(['spvb', 'kkh']), aiG = it => it.x[2] === 5 ? 'kkh' : 'spvb'; let AI_STAT = '', AI_Q = '', AI_N = 200, AI_THU = '', AI_LAST = null;
 const AI_NL = new Set(); let AI_NL_OPEN = false; // chọn số lần đạt (chọn nhiều, xổ xuống)
 const aiThu = c => ((CI[c] || [])[4] || '');
 // thứ tự đi tuyến của KH (Thứ 2 → Thứ 7, CN cuối) để sắp danh sách
@@ -6108,7 +6108,7 @@ $('aBy').addEventListener('click', e => { const b = e.target.closest('button[dat
 // nút chọn loại: CCTB SPVB (Tủ lạnh, Tủ Countertop, Kệ CVS, Kệ Tea, Kệ AQF) · Kệ KH — chọn một hoặc cả hai
 function gsBind(id, S, go){ $(id).addEventListener('click', e => { const b = e.target.closest('button[data-gs]'); if (!b) return; const k = b.dataset.gs;
   if (S.has(k)){ if (S.size > 1) S.delete(k); } else S.add(k); $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', S.has(x.dataset.gs))); go(); }); }
-gsBind('aGs', AI_GS, () => { AI_N = 200; AI_FL = null; AI_TYPE = ''; renderAi(); });
+gsBind('aGs', AI_GS, () => { AI_N = 200; AI_FL = null; AI_TYS.add('spvb').add('kkh'); renderAi(); });
 // ảnh lượt ghé trên Accenture (link trong sheet Viếng Thăm Chi Tiết của file Kỷ luật route) cho ô tuần chưa chụp AI
 const AI_PHC = {}, AI_PKW = {tu: /Tulanh/i, cvs: /CVS/i, tea: /KeTea/i, aqf: /KeAqua/i, ctp: /Counter/i};
 function aiPhotoIdx(m){
@@ -6133,6 +6133,13 @@ function aiPhotoBtn(m, c, ty, s, e){
   const db = L.find(o => /CHUPHINHDIEMBAN/i.test(o.lk)); if (!db) return '';
   return `<a class="aiph db" href="${esc(db.u)}" target="_blank" rel="noopener" title="Ảnh chụp điểm bán ngày ${dl(db.d)} trên Accenture">📷 Điểm bán<small>${dl(db.d)}</small></a>`;
 }
+// ô tuần chưa đạt: có ảnh CCTB đúng loại trong tuần (Accenture) = Chưa đạt; không có ảnh = Chưa chụp
+function aiHasPh(m, c, ty, s, e){
+  const A = (DATA.aiph || {})[m];
+  if (A && (A.p[CC[c]] || []).some(x => x[1] === ty && x[0] >= s && x[0] <= e)) return true;
+  const kw = AI_PKW[ty]; return !!kw && (aiPhotoIdx(m).get(c) || []).some(o => o.d >= s && o.d <= e && o.lk && /CCTB_/i.test(o.lk) && kw.test(o.lk.split(/CCTB_/i)[1] || ''));
+}
+const aiWkTxt = (m, c, ty, w) => w && ty !== 'kkh' && aiHasPh(m, c, ty, w[0], w[1]) ? 'Chưa đạt' : 'Chưa chụp';
 function aiPhLoad(m, b){ const k = m.replace('-', '') + '_' + b; if (window.AIPH_B && AIPH_B[k]) return Promise.resolve(AIPH_B[k]);
   return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'data/aiph' + k + '.js'; sc.onload = () => ok((window.AIPH_B || {})[k]); sc.onerror = no; document.head.appendChild(sc); }); }
 async function aiPhShow(btn){
@@ -6153,14 +6160,14 @@ function aiListHtml(X, show, W){
       `<td class="c">${thuTxt(ci[4])}</td><td class="c">${esc(it.x[4] || ci[3] || '')}</td><td class="c"><b>${AI_TN[AI_TY[it.x[2]]]}</b><small>${esc(it.x[3])}</small></td>` +
       `<td class="c ${it.two ? 'dn' : ''}">${it.two ? '<b>Chưa chụp</b>' : ''}</td>` +
       it.wk.map((v, w) => { const y = it.why ? it.why[w - (X.A && X.A.w.length > 5 && X.A.w[0][1] - X.A.w[0][0] < 6 ? 1 : 0)] : ''; const pb = v ? '' : (() => { const [s0, e0] = W[w] || []; if (s0 == null) return ''; const b = aiPhotoBtn(am, c, AI_TY[it.x[2]], s0, e0); return b ? '<br>' + b : b === '' ? '<br><span class="aiph0">Không chụp hình</span>' : (aiPhotoIdx(am).size ? '<br><span class="aiph0 nv">Không ghé</span>' : ''); })();
-        return v == null ? '<td class="c na">–</td>' : v ? '<td class="c up"><b>1</b></td>' : `<td class="c dn nob"${y ? ` title="${esc(y)}"` : ''}>${it.why ? esc(y || 'Rớt') : 'Chưa chụp'}${pb}</td>`; }).join('') +
+        return v == null ? '<td class="c na">–</td>' : v ? '<td class="c up"><b>1</b></td>' : `<td class="c dn nob"${y ? ` title="${esc(y)}"` : ''}>${it.why ? esc(y || 'Rớt') : aiWkTxt(am, c, AI_TY[it.x[2]], W[w])}${pb}</td>`; }).join('') +
       `<td class="num"><b>${it.n}</b></td><td class="c ${ok ? 'up' : 'dn'}"><b>${ok ? 'Đạt' : 'Rớt'}</b></td>${ckCell(c, 'a')}</tr>`;
   }
   return h + '</tbody>';
 }
 function aiList(X){
   const q = AI_Q.trim().toLowerCase(), all = X.items, tys = AI_TY.filter(t => all.some(it => AI_TY[it.x[2]] === t));
-  $('aLStat').innerHTML = [['', 'Tất cả loại'], ...tys.map(t => [t, AI_TN[t]])].map(([k, l]) => `<button type="button" data-ty="${k}" aria-pressed="${AI_TYPE === k}">${l}</button>`).join('') +
+  $('aLStat').innerHTML = [['spvb', 'CCTB SPVB', 'Tủ lạnh, Tủ Countertop, Kệ CVS, Kệ Tea, Kệ AQF'], ['kkh', 'Kệ KH', '']].filter(([g]) => all.some(it => aiG(it) === g)).map(([k, l, t]) => `<button type="button" data-ty="${k}" aria-pressed="${AI_TYS.has(k)}"${t ? ` title="${t}"` : ''}>${l}</button>`).join('') +
     '<span class="sep"></span>' + [['', 'Tất cả'], ['dat', 'Đạt'], ['rot', 'Rớt'], ['z', 'Chưa chụp'], ['two', 'Chưa chụp 2 tháng']].map(([k, l]) => `<button type="button" data-st="${k}" aria-pressed="${AI_STAT === k}">${l}</button>`).join('') +
     '<span class="sep"></span>' + (() => { const ns = [...new Set(all.map(it => it.n))].sort((a, b) => a - b), sel = [...AI_NL].sort((a, b) => a - b);
       return `<div class="ddf${AI_NL.size ? ' on' : ''}" id="aNlDd"><button type="button" class="ddb" data-nlb="1">Số lần đạt: <b>${sel.length ? sel.join(', ') + ' lần' : 'Tất cả'}</b> ▾</button><div class="ddp"${AI_NL_OPEN ? '' : ' hidden'}>` +
@@ -6168,7 +6175,7 @@ function aiList(X){
         '<div class="ddft"><button type="button" class="reset" data-nlclr="1">Bỏ chọn</button><button type="button" class="reset" data-nldone="1">Xong</button></div></div></div>'; })();
   // Thứ: visit days of the customer in the customer lists
   const ds = [...new Set(all.flatMap(it => aiThu(it.x[0]).split(',').filter(Boolean)))].sort((a, b) => a - b);
-  const list = all.filter(it => thuHit('a', aiThu(it.x[0])) && (!AI_TYPE || AI_TY[it.x[2]] === AI_TYPE) && (!AI_NL.size || AI_NL.has(it.n)) && (!AI_STAT || (AI_STAT === 'dat' ? aiOk(it) : AI_STAT === 'rot' ? !aiOk(it) : AI_STAT === 'z' ? it.n === 0 : it.two)) &&
+  const list = all.filter(it => thuHit('a', aiThu(it.x[0])) && AI_TYS.has(aiG(it)) && (!AI_NL.size || AI_NL.has(it.n)) && (!AI_STAT || (AI_STAT === 'dat' ? aiOk(it) : AI_STAT === 'rot' ? !aiOk(it) : AI_STAT === 'z' ? it.n === 0 : it.two)) &&
     (!q || (CC[it.x[0]] + ' ' + ((CI[it.x[0]] || [])[0] || '') + ' ' + R[it.x[1]].code + ' ' + R[it.x[1]].dcr + ' ' + it.x[3]).toLowerCase().includes(q)));
   list.sort((a, b) => { const A = R[a.x[1]], B = R[b.x[1]]; return A.npp.localeCompare(B.npp) || shortSs(A.ss).localeCompare(shortSs(B.ss), 'vi') || A.code.localeCompare(B.code) || thuK(a.x[0]) - thuK(b.x[0]) || a.x[0] - b.x[0] || a.x[2] - b.x[2]; });
   const nd = list.filter(aiOk).length;
@@ -6181,7 +6188,7 @@ function aiList(X){
 $('aTable').addEventListener('click', e => { const td = e.target.closest('td.kfl[data-gi]'); if (!td || AI_FL || !td.textContent.trim()) return; const tr = td.closest('tr'), lab = [...tr.querySelectorAll('td.l')].map(t => t.textContent.trim()).filter(Boolean).join(' · ');
   AI_FL = {L: AI_GRP[+td.dataset.gi], s: td.dataset.s, k: td.classList.contains('g2'), lab}; renderAi(); $('hAiS2').scrollIntoView({block: 'nearest'}); });
 $('aTableBack').addEventListener('click', () => { AI_FL = null; renderAi(); });
-$('aLStat').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ty != null) AI_TYPE = b.dataset.ty; if (b.dataset.st != null) AI_STAT = b.dataset.st; if (b.dataset.nlb){ AI_NL_OPEN = !AI_NL_OPEN; const p = $('aNlDd').querySelector('.ddp'); p.hidden = !AI_NL_OPEN; return; }
+$('aLStat').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ty != null){ const k = b.dataset.ty; if (AI_TYS.has(k)){ if (AI_TYS.size > 1) AI_TYS.delete(k); } else AI_TYS.add(k); } if (b.dataset.st != null) AI_STAT = b.dataset.st; if (b.dataset.nlb){ AI_NL_OPEN = !AI_NL_OPEN; const p = $('aNlDd').querySelector('.ddp'); p.hidden = !AI_NL_OPEN; return; }
   if (b.dataset.nldone){ AI_NL_OPEN = false; $('aNlDd').querySelector('.ddp').hidden = true; return; }
   if (b.dataset.nlclr){ AI_NL.clear(); AI_N = 200; renderAi(); return; }
   if (b.closest('#aNlDd')) return; AI_N = 200; renderAi(); });
@@ -6197,7 +6204,7 @@ $('aLXls').addEventListener('click', async () => {
   const head = ['STT', 'Tên NPP', 'Tên SS', 'Mã Route', 'Tên NVBH', 'Mã KH', 'Tên KH', 'Thứ', 'Segment', 'Tên CCTB', 'Mã tài sản', 'Chưa chụp 2 tháng', ...W.map(([s, e], i) => `Tuần ${i + 1} (${String(s).padStart(2,'0')}-${String(e).padStart(2,'0')})`), 'Số lần đạt', 'Đạt/Rớt', 'Cam kết ngày'];
   const body = list.map((it, i) => { const r = R[it.x[1]], c = it.x[0], ci = CI[c] || [];
     return [i + 1, r.npp, shortSs(r.ss), r.code, r.dcr, CC[c], ci[0] || '', thuTxt(ci[4]), it.x[4] || ci[3] || '', AI_TN[AI_TY[it.x[2]]], it.x[3] || '', it.two ? 'Chưa chụp' : '',
-      ...it.wk.map(v => v == null ? '' : v ? 1 : 'Chưa chụp'), it.n, aiOk(it) ? 'Đạt' : 'Rớt', ckTxt(c, 'a')]; });
+      ...it.wk.map((v, w) => v == null ? '' : v ? 1 : aiWkTxt(X.m, c, AI_TY[it.x[2]], W[w])), it.n, aiOk(it) ? 'Đạt' : 'Rớt', ckTxt(c, 'a')]; });
   const name = `Chup_anh_AI_${X.m}_${AI_STAT || 'tat_ca'}${THU.a && THU.a.size ? '_thu' + [...THU.a].join('-') : ''}`;
   const save = async (fn, data) => { if (!dlReady) await new Promise(r => setTimeout(r, 300)); if (dl){ await dl.save({filename: fn, data}); return; }
     const l = document.createElement('a'); l.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); l.download = fn; l.click(); };
@@ -6217,7 +6224,7 @@ $('aLXls').addEventListener('click', async () => {
       r.forEach((v, k) => { const c = row.getCell(k + 1); c.value = v === '' ? null : v; c.border = border; c.font = {size:10, color:{argb:XC.ink}}; if (i % 2) c.fill = fill(XC.zebra);
         c.alignment = {vertical:'middle', horizontal: k >= 7 || k === 0 ? 'center' : 'left'};
         if (k === 6) c.font = {size:10, bold:true, color:{argb:XC.ink}};
-        if (v === 'Chưa chụp' || v === 'Chưa chụp 2 tháng'){ c.fill = fill('FFFDE2E2'); c.font = {size:9.5, bold: v !== 'Chưa chụp', color:{argb:'FFC62F2F'}}; }
+        if (v === 'Chưa chụp' || v === 'Chưa đạt' || v === 'Chưa chụp 2 tháng'){ c.fill = fill('FFFDE2E2'); c.font = {size:9.5, bold: v !== 'Chưa chụp', color:{argb:'FFC62F2F'}}; }
         if (v === 1 && k >= 12 && k < 12 + W.length) c.font = {size:10, bold:true, color:{argb:'FF1A7F37'}};
         if (k === nCol - 2){ c.font = {size:10, bold:true, color:{argb: v === 'Đạt' ? 'FF1A7F37' : 'FFC62F2F'}}; c.fill = fill(v === 'Đạt' ? 'FFE3F4E8' : 'FFFDE2E2'); }
         if (k === nCol - 2) c.font = {size:10, bold:true, color:{argb:XC.ink}}; }); });
@@ -7918,7 +7925,7 @@ function ctEval(row, v){
 }
 let CT_Q = '', CT_N = 200;
 // danh sách KH có CCTB: các nút lọc chọn nhiều; 2 ô xổ xuống SL còn thiếu / Số lần chụp AI
-const CT_TY = new Set(), CT_ST = new Set(), CT_GAP = new Set(), CT_AI = new Set(); let CT_DD = '';
+const CT_TY = new Set(['spvb', 'kkh']), CT_ST = new Set(), CT_GAP = new Set(), CT_AI = new Set(); let CT_DD = '';
 const CT_GB = [['ok', 'Đạt SL'], ['a', '≤ 3 thùng'], ['b', '4 – 5'], ['c', '6 – 10'], ['d', '11 – 20'], ['e', '21 – 50'], ['f', '> 50']];
 const ctGb = o => o.x.ok ? 'ok' : (n => n <= 3 ? 'a' : n <= 5 ? 'b' : n <= 10 ? 'c' : n <= 20 ? 'd' : n <= 50 ? 'e' : 'f')(Math.ceil(o.x.need * 10) / 10);
 const ctAiK = o => o.ai == null ? 'na' : String(o.ai);
@@ -7992,7 +7999,7 @@ function ctTiles(X){
     tile('CCTB Đạt', fmt(dat), `<b>${pctTxt(ratio(dat, L.length))}</b> · Rớt <b>${fmt(L.length - dat)}</b>`, '#15803d') +
     CT_ON.map(t => { const T = L.filter(o => o.t === t), d = T.filter(o => o.fin === 'dat').length; return T.length ? tile(t.t, fmt(T.length), `Đạt <b>${fmt(d)}</b> · ${pctTxt(ratio(d, T.length))}`, t.k === 'kkh' ? '#9333ea' : '#b45309') : ''; }).join('');
 }
-gsBind('cGs', CT_GS, () => { CT_N = 200; CT_TY.clear(); renderCctb(); });
+gsBind('cGs', CT_GS, () => { CT_N = 200; CT_TY.add('spvb').add('kkh'); renderCctb(); });
 // one row per customer and CCTB type
 function ctRows(X){
   const out = [], AQ = AI[X.m] ? aiQr(X.m, aiUpTo(X.b)) : null;
@@ -8008,7 +8015,7 @@ function ctList(X){
   const all = ctRows(X), q = CT_Q.trim().toLowerCase();
   const cnt = {all: all.length, ok: all.filter(o => o.x.ok).length};
   const stOk = (o, k) => k === 'dat' || k === 'rot' ? o.fin === k : (k === 'ok') === o.x.ok;
-  const pass = (o, skip) => thuHit('c', o.r[7] || (CI[o.r[0]] || [])[4]) && (skip === 'ty' || !CT_TY.size || CT_TY.has(o.t.k)) && (skip === 'st' || !CT_ST.size || [...CT_ST].some(k => stOk(o, k))) &&
+  const pass = (o, skip) => thuHit('c', o.r[7] || (CI[o.r[0]] || [])[4]) && (skip === 'ty' || CT_TY.has(o.t.k === 'kkh' ? 'kkh' : 'spvb')) && (skip === 'st' || !CT_ST.size || [...CT_ST].some(k => stOk(o, k))) &&
     (skip === 'gap' || !CT_GAP.size || CT_GAP.has(ctGb(o))) && (skip === 'ai' || !CT_AI.size || CT_AI.has(ctAiK(o))) &&
     (!q || (CC[o.r[0]] + ' ' + ((CI[o.r[0]] || [])[0] || '') + ' ' + R[o.r[1]].code + ' ' + R[o.r[1]].dcr).toLowerCase().includes(q));
   const dd = (k, t, S, opts) => { const base = all.filter(o => pass(o, k)), cntOf = v => base.filter(o => (k === 'gap' ? ctGb(o) : ctAiK(o)) === v).length, sel = opts.filter(([v]) => S.has(v)).map(z => z[1]);
@@ -8016,7 +8023,7 @@ function ctList(X){
       opts.map(([v, l]) => `<label><input type="checkbox" data-dv="${v}"${S.has(v) ? ' checked' : ''}> ${l} <span class="sub">(${fmt(cntOf(v))})</span></label>`).join('') +
       `<div class="ddft"><button type="button" class="reset" data-ddclr="${k}">Bỏ chọn</button><button type="button" class="reset" data-dddone="1">Xong</button></div></div></div>`; };
   const ais = [...new Set(all.map(ctAiK))].sort((a, b) => a === 'na' ? 1 : b === 'na' ? -1 : a - b);
-  $('cLStat').innerHTML = [['', 'Tất cả loại'], ...CT_ON.map(t => [t.k, t.t])].map(([k, l]) => `<button type="button" data-ty="${k}" aria-pressed="${k ? CT_TY.has(k) : !CT_TY.size}">${l}</button>`).join('') +
+  $('cLStat').innerHTML = [['spvb', 'CCTB SPVB', 'Tủ lạnh, Tủ Countertop, Kệ CVS, Kệ Tea, Kệ AQF'], ['kkh', 'Kệ KH', '']].filter(([g]) => CT_ON.some(t => (t.k === 'kkh' ? 'kkh' : 'spvb') === g)).map(([k, l, t]) => `<button type="button" data-ty="${k}" aria-pressed="${CT_TY.has(k)}"${t ? ` title="${t}"` : ''}>${l}</button>`).join('') +
     '<span class="sep"></span>' + [['', 'Tất cả'], ['ok', 'Đạt SL'], ['miss', 'Rớt SL'], ['dat', 'Đạt'], ['rot', 'Rớt']].map(([k, l]) => `<button type="button" data-st="${k}" aria-pressed="${k ? CT_ST.has(k) : !CT_ST.size}">${l}</button>`).join('') +
     '<span class="sep"></span>' + dd('gap', 'SL còn thiếu', CT_GAP, CT_GB) + dd('ai', 'Số lần chụp AI', CT_AI, ais.map(v => [v, v === 'na' ? 'Chưa có ảnh AI (–)' : v + ' lần']));
   const list = all.filter(o => pass(o));
@@ -8104,7 +8111,7 @@ $('cLStat').addEventListener('click', e => { const b = e.target.closest('button'
   if (b.dataset.dddone){ CT_DD = ''; $('cLStat').querySelectorAll('.ctdd .ddp').forEach(p => p.hidden = true); return; }
   if (b.dataset.ddclr){ (b.dataset.ddclr === 'gap' ? CT_GAP : CT_AI).clear(); CT_N = 200; renderCctb(); return; }
   const tog = (S, v) => { if (!v) S.clear(); else S.has(v) ? S.delete(v) : S.add(v); };
-  if (b.dataset.ty != null) tog(CT_TY, b.dataset.ty); if (b.dataset.st != null) tog(CT_ST, b.dataset.st); CT_N = 200; renderCctb(); });
+  if (b.dataset.ty != null){ const k = b.dataset.ty; if (CT_TY.has(k)){ if (CT_TY.size > 1) CT_TY.delete(k); } else CT_TY.add(k); } if (b.dataset.st != null) tog(CT_ST, b.dataset.st); CT_N = 200; renderCctb(); });
 $('cLStat').addEventListener('change', e => { const x = e.target.closest('input[data-dv]'); if (!x) return; const S = x.closest('.ctdd').dataset.dd === 'gap' ? CT_GAP : CT_AI; x.checked ? S.add(x.dataset.dv) : S.delete(x.dataset.dv); CT_N = 200; renderCctb(); });
 document.addEventListener('click', e => { if (CT_DD && !e.target.closest('#cLStat .ctdd')){ CT_DD = ''; document.querySelectorAll('#cLStat .ctdd .ddp').forEach(p => p.hidden = true); } });
 $('cLQ').addEventListener('input', e => { CT_Q = e.target.value; CT_N = 200; renderCctb(); });
