@@ -3633,12 +3633,14 @@ function renderKh(X){
   // Ngân sách KM lon vàng (NSKM Pepsi Gold, số suất) theo tuyến, từ file Tracking tiến độ sử dụng NSKM: khung riêng sau Số đơn
   const NS = window.NSKM, nsOn = !!(NS && NS.r && ms.includes(NS.m));
   const nsPc = p => (p * 100).toFixed(1).replace('.', ',') + '%';
-  const nsCells = f => { if (!nsOn) return ''; let a = 0, u = 0, k = 0;
-    for (const q of X.routes){ const r = R[q.i]; if (!r || !f(r)) continue; const v = NS.r[r.code]; if (!v) continue; a += v[0] + v[2]; u += v[1] + v[3]; k++; }
-    const p = a ? u / a : null, cl = p == null ? '' : p < NS.tg ? ' nslo' : ' nsok';
-    return `<td class="nsg"></td><td class="num nsb nsL">${k ? fmt(a) : ''}</td><td class="num nsb">${k ? fmt(u) : ''}</td><td class="num nsb nsR${cl}">${p == null ? '' : '<b>' + nsPc(p) + '</b>'}</td>`; };
-  let h = `<table class="rtab cxt kht" id="khTable"><thead><tr><th rowspan="2">${byL}</th><th rowspan="2">Số KH<br>lấy hàng</th><th colspan="3" class="cxo">Sản lượng</th><th rowspan="2">Tổng SL</th><th rowspan="2">% hàng hot</th><th colspan="${KL_PB.length}" class="cxk">Số KH theo % hàng hot</th><th colspan="2" class="cxp">KM lon vàng</th><th rowspan="2">Số đơn</th>${nsOn ? `<th rowspan="2" class="nsg"></th><th colspan="3" class="nsh nsb nsL nsR">Ngân sách KM lon vàng (suất)<br><small>cập nhật ${NS.asof}</small></th>` : ''}</tr>` +
-    `<tr><th class="cxo">CSD Lon</th><th class="cxo">Sting Lon</th><th class="cxq">AQF</th>${KL_PB.map(([, t]) => `<th class="cxk">${t}</th>`).join('')}<th class="cxp">Số KH có<br>KM lon vàng</th><th class="cxp">SL CSD/<br>KM lon vàng</th>${nsOn ? `<th class="nsh nsb nsL">Ngân sách</th><th class="nsh nsb">Đã sử dụng</th><th class="nsh nsb nsR">% sử dụng<br><small>TG ${nsPc(NS.tg)}</small></th>` : ''}</tr></thead><tbody>`;
+  // tách theo mã: Pepsi (1000039536_3), 7UP & Mirinda (1000039536_4), Tổng
+  const nsCells = f => { if (!nsOn) return ''; const s = [0, 0, 0, 0]; let k = 0;
+    for (const q of X.routes){ const r = R[q.i]; if (!r || !f(r)) continue; const v = NS.r[r.code]; if (!v) continue; for (let i = 0; i < 4; i++) s[i] += v[i]; k++; }
+    const g = (a, u) => { const p = a ? u / a : null, cl = p == null ? '' : p < NS.tg ? ' nslo' : ' nsok';
+      return `<td class="num nsb nsL">${k ? fmt(a) : ''}</td><td class="num nsb">${k ? fmt(u) : ''}</td><td class="num nsb nsR${cl}">${p == null ? '' : '<b>' + nsPc(p) + '</b>'}</td>`; };
+    return `<td class="nsg"></td>${g(s[0], s[1])}<td class="nsg"></td>${g(s[2], s[3])}<td class="nsg"></td>${g(s[0] + s[2], s[1] + s[3])}`; };
+  let h = `<table class="rtab cxt kht" id="khTable"><thead><tr><th rowspan="2">${byL}</th><th rowspan="2">Số KH<br>lấy hàng</th><th colspan="3" class="cxo">Sản lượng</th><th rowspan="2">Tổng SL</th><th rowspan="2">% hàng hot</th><th colspan="${KL_PB.length}" class="cxk">Số KH theo % hàng hot</th><th colspan="2" class="cxp">KM lon vàng</th><th rowspan="2">Số đơn</th>${nsOn ? [['Pepsi', '1000039536_3'], ['7UP & Mirinda', '1000039536_4'], ['Tổng', `cập nhật ${NS.asof}`]].map(([t, c]) => `<th rowspan="2" class="nsg"></th><th colspan="3" class="nsh nsb nsL nsR">NS KM lon vàng · ${t}<br><small>${c}</small></th>`).join('') : ''}</tr>` +
+    `<tr><th class="cxo">CSD Lon</th><th class="cxo">Sting Lon</th><th class="cxq">AQF</th>${KL_PB.map(([, t]) => `<th class="cxk">${t}</th>`).join('')}<th class="cxp">Số KH có<br>KM lon vàng</th><th class="cxp">SL CSD/<br>KM lon vàng</th>${nsOn ? `<th class="nsh nsb nsL">Ngân sách</th><th class="nsh nsb">Đã sử dụng</th><th class="nsh nsb nsR">% sử dụng<br><small>TG ${nsPc(NS.tg)}</small></th>`.repeat(3) : ''}</tr></thead><tbody>`;
   if (KH_BY === 'npp') for (const [n, A] of grp(L, x => R[x.ri].npp || '')) h += `<tr><td class="l"><b>${esc(n)}</b></td>${cells(A)}${nsCells(r => (r.npp || '') === n)}</tr>`;
   else if (KH_BY === 'route') for (const [ss, A] of grp(L, x => R[x.ri].ss || '')){
     for (const [ri, B] of grp(A, x => x.ri)){ const r = R[ri]; h += `<tr><td class="l"><b>${esc(r.code)}</b><small>${esc(r.dcr || '')}</small></td>${cells(B)}${nsCells(z => z === r)}</tr>`; }
