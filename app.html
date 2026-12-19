@@ -968,7 +968,7 @@ h1{font-size:20px!important}
     
     <section class="panel" id="klSec" aria-labelledby="hKl">
       <div class="ph"><h2 id="hKl">Tracking sellout hàng Hót</h2></div>
-      <div id="khSec"><style>#khSec .kht{border-collapse:collapse}#khSec .kht td.l{text-align:left;white-space:nowrap}#khSec .kht td.l small{display:block;color:#334155;font-weight:600}#khSec .kht tr.khs td{background:#e0e7ff;font-weight:800}#khSec .kht tr.khT td{background:#c7d2fe;font-weight:800}#khSec .kht td.num{font-size:15px}#khSec .kht .kh0{color:#64748b}.khbx{margin-top:14px;padding-top:6px;border-top:2px dashed var(--line)}</style>
+      <script src="data/nskm.js?v=1"></script><div id="khSec"><style>#khSec .kht{border-collapse:collapse}#khSec .kht td.l{text-align:left;white-space:nowrap}#khSec .kht td.l small{display:block;color:#334155;font-weight:600}#khSec .kht tr.khs td{background:#e0e7ff;font-weight:800}#khSec .kht tr.khT td{background:#c7d2fe;font-weight:800}#khSec .kht td.num{font-size:15px}#khSec .kht .kh0{color:#64748b}.khbx{margin-top:14px;padding-top:6px;border-top:2px dashed var(--line)}#view-npp #khTable.kht :is(th,td).nsg.nsg{background:#fff!important;background-image:none!important;border:0!important;box-shadow:none!important;width:10px!important;min-width:10px!important;max-width:10px!important;padding:0!important}#view-npp #khTable.kht th.nsh.nsh{background:#fde68a!important;color:#0f172a!important;font-weight:800}#view-npp #khTable.kht td.nsb.nsb{background:#fffbeb!important;color:#0f172a}#view-npp #khTable.kht tr.khs td.nsb.nsb{background:#fef3c7!important}#view-npp #khTable.kht tr.khT td.nsb.nsb{background:#fde68a!important}#view-npp #khTable.kht :is(th,td).nsL.nsL{border-left:2px solid #1e3a8a!important}#view-npp #khTable.kht :is(th,td).nsR.nsR{border-right:2px solid #1e3a8a!important}#view-npp #khTable.kht thead tr:first-child th.nsb.nsb{border-top:2px solid #1e3a8a!important}#view-npp #khTable.kht tbody tr:last-child td.nsb.nsb{border-bottom:2px solid #1e3a8a!important}#view-npp #khTable.kht td.nsb.nslo.nslo{color:#b91c1c!important;background:#fee2e2!important}#view-npp #khTable.kht td.nsb.nsok.nsok{color:#15803d!important}#view-npp #khTable.kht th.nsh small{font-weight:600}</style>
         <div class="ph"><h3 id="hKh">Theo NPP / SS / tuyến</h3><span class="sub" id="khN"></span></div>
         <div class="tbar"><div class="seg" role="group" aria-label="Xem theo" id="khBy"><button type="button" data-by="npp" aria-pressed="false">Theo NPP</button><button type="button" data-by="ss" aria-pressed="true">Theo SS</button><button type="button" data-by="route" aria-pressed="false">Theo tuyến</button></div></div>
         <div class="tw" id="khTw"></div>
@@ -3630,14 +3630,21 @@ function renderKh(X){
   const tq = A => A.reduce((s, x) => s + x.t, 0);
   const grp = (A, f) => { const g = new Map(); for (const x of A){ const k = f(x); if (!g.has(k)) g.set(k, []); g.get(k).push(x); } return [...g.entries()].sort((a, b) => tq(b[1]) - tq(a[1])); };
   const byL = {npp: 'NPP', ss: 'SS', route: 'Tuyến'}[KH_BY];
-  let h = `<table class="rtab cxt kht" id="khTable"><thead><tr><th rowspan="2">${byL}</th><th rowspan="2">Số KH<br>lấy hàng</th><th colspan="3" class="cxo">Sản lượng</th><th rowspan="2">Tổng SL</th><th rowspan="2">% hàng hot</th><th colspan="${KL_PB.length}" class="cxk">Số KH theo % hàng hot</th><th colspan="2" class="cxp">KM lon vàng</th><th rowspan="2">Số đơn</th></tr>` +
-    `<tr><th class="cxo">CSD Lon</th><th class="cxo">Sting Lon</th><th class="cxq">AQF</th>${KL_PB.map(([, t]) => `<th class="cxk">${t}</th>`).join('')}<th class="cxp">Số KH có<br>KM lon vàng</th><th class="cxp">SL CSD/<br>KM lon vàng</th></tr></thead><tbody>`;
-  if (KH_BY === 'npp') for (const [n, A] of grp(L, x => R[x.ri].npp || '')) h += `<tr><td class="l"><b>${esc(n)}</b></td>${cells(A)}</tr>`;
+  // Ngân sách KM lon vàng (NSKM Pepsi Gold, số suất) theo tuyến, từ file Tracking tiến độ sử dụng NSKM: khung riêng sau Số đơn
+  const NS = window.NSKM, nsOn = !!(NS && NS.r && ms.includes(NS.m));
+  const nsPc = p => (p * 100).toFixed(1).replace('.', ',') + '%';
+  const nsCells = f => { if (!nsOn) return ''; let a = 0, u = 0, k = 0;
+    for (const q of X.routes){ const r = R[q.i]; if (!r || !f(r)) continue; const v = NS.r[r.code]; if (!v) continue; a += v[0] + v[2]; u += v[1] + v[3]; k++; }
+    const p = a ? u / a : null, cl = p == null ? '' : p < NS.tg ? ' nslo' : ' nsok';
+    return `<td class="nsg"></td><td class="num nsb nsL">${k ? fmt(a) : ''}</td><td class="num nsb">${k ? fmt(u) : ''}</td><td class="num nsb nsR${cl}">${p == null ? '' : '<b>' + nsPc(p) + '</b>'}</td>`; };
+  let h = `<table class="rtab cxt kht" id="khTable"><thead><tr><th rowspan="2">${byL}</th><th rowspan="2">Số KH<br>lấy hàng</th><th colspan="3" class="cxo">Sản lượng</th><th rowspan="2">Tổng SL</th><th rowspan="2">% hàng hot</th><th colspan="${KL_PB.length}" class="cxk">Số KH theo % hàng hot</th><th colspan="2" class="cxp">KM lon vàng</th><th rowspan="2">Số đơn</th>${nsOn ? `<th rowspan="2" class="nsg"></th><th colspan="3" class="nsh nsb nsL nsR">Ngân sách KM lon vàng (suất)<br><small>cập nhật ${NS.asof}</small></th>` : ''}</tr>` +
+    `<tr><th class="cxo">CSD Lon</th><th class="cxo">Sting Lon</th><th class="cxq">AQF</th>${KL_PB.map(([, t]) => `<th class="cxk">${t}</th>`).join('')}<th class="cxp">Số KH có<br>KM lon vàng</th><th class="cxp">SL CSD/<br>KM lon vàng</th>${nsOn ? `<th class="nsh nsb nsL">Ngân sách</th><th class="nsh nsb">Đã sử dụng</th><th class="nsh nsb nsR">% sử dụng<br><small>TG ${nsPc(NS.tg)}</small></th>` : ''}</tr></thead><tbody>`;
+  if (KH_BY === 'npp') for (const [n, A] of grp(L, x => R[x.ri].npp || '')) h += `<tr><td class="l"><b>${esc(n)}</b></td>${cells(A)}${nsCells(r => (r.npp || '') === n)}</tr>`;
   else if (KH_BY === 'route') for (const [ss, A] of grp(L, x => R[x.ri].ss || '')){
-    for (const [ri, B] of grp(A, x => x.ri)){ const r = R[ri]; h += `<tr><td class="l"><b>${esc(r.code)}</b><small>${esc(r.dcr || '')}</small></td>${cells(B)}</tr>`; }
-    h += `<tr class="khs"><td class="l">Tổng SS ${esc(shortSs(ss))}</td>${cells(A)}</tr>`; }
-  else for (const [ss, A] of grp(L, x => R[x.ri].ss || '')) h += `<tr><td class="l"><b>SS ${esc(shortSs(ss))}</b></td>${cells(A)}</tr>`;
-  h += `<tr class="khT"><td class="l">Tổng</td>${cells(L)}</tr></tbody></table>`;
+    for (const [ri, B] of grp(A, x => x.ri)){ const r = R[ri]; h += `<tr><td class="l"><b>${esc(r.code)}</b><small>${esc(r.dcr || '')}</small></td>${cells(B)}${nsCells(z => z === r)}</tr>`; }
+    h += `<tr class="khs"><td class="l">Tổng SS ${esc(shortSs(ss))}</td>${cells(A)}${nsCells(z => (z.ss || '') === ss)}</tr>`; }
+  else for (const [ss, A] of grp(L, x => R[x.ri].ss || '')) h += `<tr><td class="l"><b>SS ${esc(shortSs(ss))}</b></td>${cells(A)}${nsCells(z => (z.ss || '') === ss)}</tr>`;
+  h += `<tr class="khT"><td class="l">Tổng</td>${cells(L)}${nsCells(() => true)}</tr></tbody></table>`;
   $('khTw').innerHTML = h;
 }
 $('khBy').addEventListener('click', e => { const b = e.target.closest('button[data-by]'); if (!b || !KH_X) return; KH_BY = b.dataset.by; renderKh(KH_X); });
