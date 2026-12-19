@@ -6528,7 +6528,8 @@ function vqHtml(X, px, by){
   const pc = (a, b) => b > 0 ? `<td class="num ${a / b >= tg - 1e-9 ? 'vup' : 'vdn'}">${P(a / b)}</td>` : '<td class="num"></td>';
   const cnt = (n, cls) => `<td class="num ${cls || ''}">${n ? `<b>${fmt(n)}</b>` : '<span class="vz0">0</span>'}</td>`;
   const blk = (a, k) => { const t = a['t' + k], v = a['a' + k], g = a['g' + k];
-    return `<td class="num vfirst">${N(t)}</td>` + (TG ? `<td class="num">${a.hasG ? N(g) : ''}</td><td class="num">${a.hasG ? P(a['k' + k] / g) : ''}</td>` : '') + `<td class="num"><b>${N(v)}</b></td>` +
+    const df = Math.round(v - t), dfC = t > 0 || v > 0 ? `<td class="num ${df < 0 ? 'vdn' : df > 0 ? 'vup' : ''}">${df < 0 ? '-' + fmt(-df) : df > 0 ? fmt(df) : '0'}</td>` : '<td class="num"></td>';
+    return `<td class="num vfirst">${N(t)}</td><td class="num"><b>${N(v)}</b></td>` + dfC +
       (TG ? (a.hasG ? pc(a['b' + k], g) : '<td class="num"></td>') : '') + pc(v, t) + pc(v, a['l' + k]) + pc(v, a['y' + k]); };
   const cells = (rows, key) => { const a = agg(rows), d = key || {};
     const nbAttr = (lv, n) => n ? ` nbc" data-npp="${esc(d.npp || '')}" data-ss="${esc(d.ss || '')}" data-ri="${esc(d.ri || '')}" data-lv="${lv}" title="Bấm để xem danh sách KH` : '';
@@ -6537,8 +6538,8 @@ function vqHtml(X, px, by){
       `<td class="num${nbAttr(3, a.nef)}">${a.nef ? `<span class="vqb">${fmt(a.nef)}</span>` : '<span class="vz0">0</span>'}</td>` +
       cnt(a.vds, 'vok') + cnt(a.tgo, 'vok') + cnt(a.ok, 'vok') + `<td class="num vok"><b>${a.n ? fmt1(a.ok / a.n * 100) + '%' : ''}</b></td>` +
       '<td class="vgp"></td>' + blk(a, 1) + '<td class="vgp"></td>' + blk(a, 2); };
-  const byL = {npp: 'NPP', ss: 'SS', rt: 'Tuyến'}[by] || 'SS', nB = TG ? 8 : 5, n1 = 8 + (hit ? 1 : 0);
-  const bh = `<th>Số ký</th>${TG ? '<th>Target<br>phân bổ</th><th>Ký/<br>Target</th>' : ''}<th>Volume<br>thực đạt</th>${TG ? '<th>Thực đạt/<br>Target</th>' : ''}<th>Thực đạt/<br>Ký</th><th>Thực đạt/<br>L3M</th><th>Thực đạt/<br>LY</th>`;
+  const byL = {npp: 'NPP', ss: 'SS', rt: 'Tuyến'}[by] || 'SS', nB = TG ? 7 : 6, n1 = 8 + (hit ? 1 : 0);
+  const bh = `<th>Số ký</th><th>Volume<br>thực đạt</th><th>Còn thiếu<small>thực đạt − số ký</small></th>${TG ? '<th>Thực đạt/<br>Target</th>' : ''}<th>Thực đạt/<br>Ký</th><th>Thực đạt/<br>L3M</th><th>Thực đạt/<br>LY</th>`;
   let h = `<thead><tr><th class="hb" colspan="${n1}">${byL} · tiến độ</th><th class="vgp" rowspan="2"></th><th class="h1" colspan="${nB}">(1) LRB−AQF</th><th class="vgp" rowspan="2"></th><th class="h6" colspan="${nB}">(2) ${M2}</th></tr>` +
     `<tr><th class="vnm0 frz">Tên</th>${hit ? '<th>ASO<br>hitlist ↓</th>' : ''}<th>ASO ký${hit ? '<small>gồm ngoài hitlist</small>' : ''}</th><th>Chưa mua hàng<small class="vqr">LRB−AQF = 0</small></th><th>Chưa ký<br>E-Frame</th>` +
     `<th>Đạt tiến độ VĐS<small>${vdsH}</small></th><th>Đạt timegone LRB−AQF<small>thực đạt ≥ ${tgP}% số ký (1)</small></th><th>Đạt target LRB−AQF<small>thực đạt ≥ số ký (1)</small></th><th>% Đạt / ASO ký<small>đạt target LRB−AQF</small></th>${bh}${bh}</tr></thead><tbody>`;
