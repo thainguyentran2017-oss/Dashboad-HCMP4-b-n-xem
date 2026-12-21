@@ -6391,28 +6391,53 @@ function loyVol(m){
   if (src && src.skuEv) for (const [c, ri, di, k, q] of src.skuEv){ const s = SKB[k]; if (!s || s[0] === BR_AQF || s[1] === 'RGB') continue; V.set(c, (V.get(c) || 0) + q); }
   LOY_VC.set(m, V); return V;
 }
+/* Thể lệ Loyalty 2026 (Thành viên tiêu biểu thường niên):
+   ĐK1 tham gia liên tục 12/12 tháng (Club Silver OFF / Titan / Vip Tết), ký Eframe đủ, target ≥ 30 thùng LRB−AQF mỗi tháng;
+   ĐK2 ≥ 8/12 tháng đạt = đạt SL VÀ ký Eframe (Vip Tết 2027 P1: ≥ 100% chỉ tiêu tháng = 1 tháng đạt);
+   ĐK3 tổng SL LRB−AQF cả chu kỳ ≥ tổng chỉ tiêu. Thưởng 1.000đ/thùng LRB−AQF(−RGB), chỉ trả khi đủ cả 3 ĐK.
+   Quyết toán: Đợt 1 tham gia từ T1/2026 → QT T1/2027 · Đợt 2 từ T2–T6/2026 → QT T7/2027 · Đợt 3 từ T7/2026 → QT T1/2028. */
 function loyOf(x, m, pay){
-  const f = LOY[x.c] || [0, 0, 0, 0], add = m > LOY_TO;
-  const t = f[0] + (add ? x.t1 : 0), a = f[1] + (add ? x.af1 : 0);
-  const mo = f[2] + (add && pay ? Math.round((loyVol(m).get(x.c) || 0) * 1000) : 0), n = f[3] + (add && x.t1 > 0 && x.af1 >= x.t1 - 1e-9 ? 1 : 0);
-  return {t0: f[0], a0: f[1], t, a, g: a - t, mo, n, p: f[4] || 0};
+  const f = LOY[x.c] || [0, 0, 0, 0], add = m > LOY_TO, mn = +m.slice(5);
+  const t = f[0] + (add ? x.t1 : 0), a = f[1] + (add ? x.af1 : 0), g = a - t;
+  const okM = add && x.t1 > 0 && x.af1 >= x.t1 - 1e-9 && (efOf(x.c) || [])[0] === 'Hoàn thành ký';
+  const mo = f[2] + (add && pay ? Math.round((loyVol(m).get(x.c) || 0) * 1000) : 0), n = f[3] + (okM ? 1 : 0);
+  const p = (f[4] || 0) + (add ? 1 : 0), st = Math.max(1, mn - p + 1), dot = st <= 1 ? 1 : st <= 6 ? 2 : 3, left = Math.max(0, 12 - p);
+  // Club Silver OFF mức 20 vẫn xét (cần SSD & CD Director duyệt); Club ON không thuộc chương trình
+  const el = pay || x.kn === 'OFF', m20 = x.kn === 'OFF' && x.t1 < 30 - 1e-9, open = add && n + (okM ? 0 : 1) >= 8;
+  const xs = !el || !p ? 'na' : left > 0 ? (n + left < 8 ? 'r' : 'w') : n >= 8 && g >= -1e-9 ? 'd' : open ? 'w' : 'r';
+  return {t0: f[0], a0: f[1], t, a, g, mo, n, p, dot, left, xs, m20, okM};
+}
+const LOY_XS = [['d', 'Đạt'], ['r', 'Rớt'], ['w', 'Đang tích lũy'], ['na', 'Không áp dụng']];
+const loyXsT = y => y.xs === 'w' ? (y.left ? `Còn ${y.left} tháng` : 'Chưa đủ') : y.xs === 'na' ? '' : (LOY_XS.find(z => z[0] === y.xs) || [])[1] || '';
+const loyXsN = y => y.xs === 'na' ? '' : y.xs === 'r' ? (y.left > 0 ? 'Không đủ 8 tháng đạt' : y.n < 8 ? 'Dưới 8 tháng đạt' : `Thiếu ${loyF(-y.g)} th lũy kế`) :
+  y.xs === 'w' && !y.left ? (y.g < -1e-9 ? `Thiếu ${loyF(-y.g)} th lũy kế` : 'Cần đạt tháng này') : `Đợt ${y.dot}${y.m20 ? ' · mức 20 cần duyệt' : ''}`;
+function loyLpRow(el, rows, F){
+  if (!el) return;
+  if (!document.getElementById('lpCss')) document.head.insertAdjacentHTML('beforeend', '<style id="lpCss">.lpRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;margin-top:6px;font-size:13px;color:var(--ink)}.lpb{font:inherit;font-size:12.5px;font-weight:700;border:2px solid #1e3a8a;background:#fff;color:#1e3a8a;border-radius:8px;padding:3px 10px;cursor:pointer}.lpb span{font-weight:500}.lpb[aria-pressed="true"]{background:#1e3a8a;color:#fff}.lpb.lpx{border-color:#991b1b;color:#991b1b}</style>');
+  const cnt = new Map(); rows.forEach(x => { const v = String((x.ly || {}).p || 0); cnt.set(v, (cnt.get(v) || 0) + 1); }); F.lp.forEach(v => cnt.has(v) || cnt.set(v, 0));
+  el.innerHTML = '<b>Số tháng tham gia Loyalty:</b>' + [...cnt.keys()].sort((a, b) => b - a).map(v => `<button type="button" class="lpb" data-lpv="${v}" aria-pressed="${F.lp.has(v)}">${v} tháng <span>(${fmt(cnt.get(v))})</span></button>`).join('') +
+    (F.lp.size ? '<button type="button" class="lpb lpx" data-lpv="">Bỏ chọn</button>' : '');
 }
 const ttPay = x => true, clPay = x => x.kn === 'OFF' && x.t1 >= 30 - 1e-9;
-const loyHead = m => `<th colspan="8" class="h8 gs">Loyalty lũy kế T1 – T${+m.slice(5)}/2026</th>`;
-const loySub = `<th class="h8 gs">Target đến T${+LOY_TO.slice(5)}</th><th class="h8">Thực hiện đến T${+LOY_TO.slice(5)}</th><th class="h8">Tổng chỉ tiêu</th><th class="h8">Thực hiện</th><th class="h8">+/-</th><th class="h8">Tổng tiền</th><th class="h8">Số tháng tham gia<br><small>Đến T${+LOY_TO.slice(5)}</small></th><th class="h8">Số tháng đạt</th>`;
+const loyHead = m => `<th colspan="9" class="h8 gs">Loyalty lũy kế T1 – T${+m.slice(5)}/2026</th>`;
+const loySub = `<th class="h8 gs">Target đến T${+LOY_TO.slice(5)}</th><th class="h8">Thực hiện đến T${+LOY_TO.slice(5)}</th><th class="h8">Tổng chỉ tiêu</th><th class="h8">Thực hiện</th><th class="h8">+/-</th><th class="h8">Tổng tiền</th><th class="h8">Số tháng tham gia<br><small>Đến T${+LOY_TO.slice(5)}</small></th><th class="h8">Số tháng đạt</th><th class="h8">Xét thưởng<br><small>Đợt quyết toán</small></th>`;
+const loySubF = m => loySub.replace(`Đến T${+LOY_TO.slice(5)}</small>`, `Đến T${+(m > LOY_TO ? m : LOY_TO).slice(5)}</small>`);
 const loyF = v => fmt(Math.round(v * 10) / 10);
 const LOY_GB = [['ok', 'Đạt (vượt +)'], ['0', 'Đạt (0 · vừa đủ)'], ['1a', '−1 → −3'], ['1b', '−4 → −5'], ['1', '−6 → −10'], ['2', '−11 → −20'], ['3', '−21 → −30'], ['4', '−31 → −50'], ['5', '−51 → −100'], ['6', 'Dưới −100'], ['na', 'Không có Loyalty']];
 const loyGb = y => { if (!y || (!y.t && !y.a)) return 'na'; const g = y.g; return g > 1e-9 ? 'ok' : g >= -1e-9 ? '0' : -g <= 3 ? '1a' : -g <= 5 ? '1b' : -g <= 10 ? '1' : -g <= 20 ? '2' : -g <= 30 ? '3' : -g <= 50 ? '4' : -g <= 100 ? '5' : '6'; };
 const loyNb = x => String((x.ly || {}).n || 0);
-const loyPass = (x, F, skip) => !(skip !== 'lg' && F.lg.size && !F.lg.has(loyGb(x.ly))) && !(skip !== 'ln' && F.ln.size && !F.ln.has(loyNb(x)));
+const loyPass = (x, F, skip) => !(skip !== 'lg' && F.lg.size && !F.lg.has(loyGb(x.ly))) && !(skip !== 'ln' && F.ln.size && !F.ln.has(loyNb(x)))
+  && !(skip !== 'lp' && F.lp && F.lp.size && !F.lp.has(String((x.ly || {}).p || 0))) && !(skip !== 'lx' && F.lx && F.lx.size && !F.lx.has((x.ly || {}).xs || 'na'));
 function loyPanel(k, rows, F, cb){
+  if (k === 'lx') return LOY_XS.map(([v, l]) => [v, l, rows.filter(x => ((x.ly || {}).xs || 'na') === v).length]).filter(z => z[2] || F.lx.has(z[0])).map(([v, l, n]) => cb(v, l, F.lx.has(v), n)).join('');
   if (k === 'lg') return LOY_GB.map(([v, l]) => [v, l, rows.filter(x => loyGb(x.ly) === v).length]).filter(z => z[2] || F.lg.has(z[0])).map(([v, l, n]) => cb(v, l, F.lg.has(v), n)).join('');
   const cnt = new Map(); rows.forEach(x => { const v = loyNb(x); cnt.set(v, (cnt.get(v) || 0) + 1); }); F.ln.forEach(v => cnt.has(v) || cnt.set(v, 0));
   return [...cnt.keys()].sort((a, b) => b - a).map(v => cb(v, v + ' tháng', F.ln.has(v), cnt.get(v))).join('');
 }
 function loyCells(y){
   return `<td class="num">${y.t0 ? loyF(y.t0) : ''}</td><td class="num">${y.a0 ? loyF(y.a0) : ''}</td><td class="num">${y.t ? loyF(y.t) : ''}</td><td class="num">${y.a ? loyF(y.a) : ''}</td><td class="num ${y.g >= 0 ? 'up' : 'dn'}"><b>${!y.t && !y.a ? '' : (y.g > 0 ? '+' : y.g < 0 ? '−' : '') + loyF(Math.abs(y.g))}</b></td>` +
-    `<td class="num">${y.mo ? fmt(y.mo) : ''}</td><td class="c"><b>${y.p || ''}</b></td><td class="c ${y.n >= 8 ? 'up' : ''}"><b>${y.n || ''}</b></td>`;
+    `<td class="num">${y.mo ? fmt(y.mo) : ''}</td><td class="c"><b>${y.p || ''}</b></td><td class="c ${y.n >= 8 ? 'up' : ''}"><b>${y.n || ''}</b></td>` +
+    `<td class="c ${y.xs === 'd' ? 'up' : y.xs === 'r' ? 'dn' : ''}">${y.xs === 'na' ? '' : `<b>${loyXsT(y)}</b><br><small>${loyXsN(y)}</small>`}</td>`;
 }
 const loyNote = m => m > LOY_TO ? ` · <span class="sub">Loyalty: T1–T${+LOY_TO.slice(5)} theo file Loyalty, T${+m.slice(5)} tạm tính đến ${dLabel(CUR.dates[CUR.dates.length - 1])}</span>` : '';
 function ttRows(m, d1, d2, RS){
@@ -6641,7 +6666,7 @@ function ttCmp(X){
   $('tCmp').innerHTML = X.rows.length ? h : '';
 }
 // list filters (Đạt/Rớt, VĐS, % Thực đạt, Còn thiếu, Còn thiếu VĐS) as drop-down check lists, like Excel filters
-const TT_FL = {dr: new Set(), vds: new Set(), pct: {lv: 2, s: new Set()}, gap: {lv: 2, s: new Set()}, gv: new Set(), lg: new Set(), ln: new Set()};
+const TT_FL = {dr: new Set(), vds: new Set(), pct: {lv: 2, s: new Set()}, gap: {lv: 2, s: new Set()}, gv: new Set(), lg: new Set(), ln: new Set(), lp: new Set(), lx: new Set()};
 const TT_GB = [['ok', 'Đạt (vượt +)'], ['0', 'Đạt (0 · vừa đủ)'], ['1a', '−1 → −3'], ['1b', '−4 → −5'], ['1', '−6 → −10'], ['2', '−11 → −20'], ['3', '−21 → −30'], ['4', '−31 → −50'], ['5', '−51 → −100'], ['6', 'Dưới −100']];
 const ttGb = g => g > 1e-9 ? 'ok' : g >= -1e-9 ? '0' : -g <= 3 ? '1a' : -g <= 5 ? '1b' : -g <= 10 ? '1' : -g <= 20 ? '2' : -g <= 30 ? '3' : -g <= 50 ? '4' : -g <= 100 ? '5' : '6';
 let TT_LAST = null, TT_DUP = new Map();
@@ -6656,14 +6681,15 @@ function ttPass(x, skip){
   if (!loyPass(x, F, skip)) return false;
   return true;
 }
-const TT_DD = [['dr', 'Đạt/Rớt'], ['vds', 'VĐS'], ['pct', '% Thực đạt'], ['gap', 'Còn thiếu'], ['gv', 'Còn thiếu VĐS'], ['lg', 'Loyalty: SL còn thiếu'], ['ln', 'Loyalty: Số tháng đạt']];
+const TT_DD = [['dr', 'Đạt/Rớt'], ['vds', 'VĐS'], ['pct', '% Thực đạt'], ['gap', 'Còn thiếu'], ['gv', 'Còn thiếu VĐS'], ['lg', 'Loyalty: SL còn thiếu'], ['ln', 'Loyalty: Số tháng đạt'], ['lx', 'Loyalty: Xét thưởng']];
 function ttBar(){
   if ($('tLStat').dataset.init) return; $('tLStat').dataset.init = '1';
   $('tLStat').innerHTML = TT_DD.map(([k, t]) => `<div class="ddf" data-f="${k}"><button type="button" class="ddb">${t} <span class="bn" hidden></span> ▾</button><div class="ddp" hidden></div></div>`).join('') +
-    '<button type="button" class="reset" data-clrall="1">Bỏ lọc</button>';
+    '<button type="button" class="reset" data-clrall="1">Bỏ lọc</button><div class="lpRow"></div>';
 }
 function ttBadges(){
-  const n = {dr: TT_FL.dr.size, vds: TT_FL.vds.size, pct: TT_FL.pct.s.size, gap: TT_FL.gap.s.size, gv: TT_FL.gv.size, lg: TT_FL.lg.size, ln: TT_FL.ln.size};
+  const n = {dr: TT_FL.dr.size, vds: TT_FL.vds.size, pct: TT_FL.pct.s.size, gap: TT_FL.gap.s.size, gv: TT_FL.gv.size, lg: TT_FL.lg.size, ln: TT_FL.ln.size, lx: TT_FL.lx.size};
+  loyLpRow($('tLStat').querySelector('.lpRow'), (TT_LAST || []).filter(x => ttPass(x, 'lp')), TT_FL);
   $('tLStat').querySelectorAll('.ddf').forEach(d => { const b = d.querySelector('.bn'), v = n[d.dataset.f]; b.hidden = !v; b.textContent = v; d.classList.toggle('on', !!v); });
 }
 function ttPanel(k){
@@ -6671,7 +6697,7 @@ function ttPanel(k){
   const cb = (v, l, on, n) => `<label><input type="checkbox" value="${v}" ${on ? 'checked' : ''}> ${l}${n != null ? ` <span class="sub">(${fmt(n)})</span>` : ''}</label>`;
   const lvSel = lv => `<div class="ddlv">Mức: <button type="button" data-lv="1" aria-pressed="${lv === 1}">Mức 1 (LRB−AQF)</button><button type="button" data-lv="2" aria-pressed="${lv === 2}">Mức 2 (${ttM2($('tMonth').value)})</button></div>`;
   let h = '';
-  if (k === 'lg' || k === 'ln') h = loyPanel(k, rows, TT_FL, cb);
+  if (k === 'lg' || k === 'ln' || k === 'lx') h = loyPanel(k, rows, TT_FL, cb);
   else if (k === 'dr') h = ['1', '2'].map(lv => `<div class="ddg"><b>Mức ${lv}</b>${cb(lv + 'd', 'Đạt', TT_FL.dr.has(lv + 'd'), rows.filter(x => lv === '1' ? x.ok1 : x.ok2).length)}${cb(lv + 'r', 'Rớt', TT_FL.dr.has(lv + 'r'), rows.filter(x => !(lv === '1' ? x.ok1 : x.ok2)).length)}</div>`).join('');
   else if (k === 'vds') h = cb('d', 'Đạt', TT_FL.vds.has('d'), rows.filter(x => x.vOk).length) + cb('r', 'Rớt', TT_FL.vds.has('r'), rows.filter(x => !x.vOk).length);
   else if (k === 'pct'){ const lv = TT_FL.pct.lv, cnt = new Map(); rows.forEach(x => { const v = ttPv(x, lv); cnt.set(v, (cnt.get(v) || 0) + 1); });
@@ -6687,7 +6713,7 @@ function ttList(X){
   ttBar();
   const all = X.rows, q = TT_Q.trim().toLowerCase();
   TT_LAST = all;
-  for (const x of all) x.ly = loyOf(x, X.m, false);
+  for (const x of all) x.ly = loyOf(x, X.m, ttPay(x));
   // same account number on several customers of the Titan list
   TT_DUP = new Map(); for (const x of all){ const a = TACC[x.c]; if (a && a[0]) (TT_DUP.get(a[0]) || TT_DUP.set(a[0], []).get(a[0])).push(x); }
   const ds = [...new Set(all.flatMap(x => ((CI[x.c] || [])[4] || '').split(',').filter(Boolean)))].sort((a, b) => a - b);
@@ -6710,7 +6736,7 @@ function ttList(X){
   const G = '<th class="vgp" rowspan="2"></th>', g = '<td class="vgp"></td>', lv2 = k => `<th class="h${k} vb1" title="Mức 1">LRB−<br>AQF</th><th class="h${k}" title="Mức 2">${M2.replace(' ', '<br>')}</th>`, b = t => `<th rowspan="2" class="hb">${t}</th>`;
   const ov = (a, t) => t > 0 && a > 1.2 * t + 1e-9 ? `<td class="num vov"><b>+${ttF(Math.round((a - 1.2 * t) * 10) / 10)}</b></td>` : '<td class="num"></td>';
   let h = `<thead><tr>${kc.map(b).join('')}${G}<th colspan="2" class="h1">Đăng ký</th>${G}<th colspan="2" class="h2">Thực đạt <small>(bấm xem SKU)</small></th>${G}<th colspan="2" class="h3">Còn thiếu</th>${VS ? '' : `<th colspan="2" class="h8" title="Chỉ tiêu quý (file Titan) so với sản lượng ${mShort(X.pm)} + ${mShort(X.m)}">Còn thiếu Quý<br><small>${mShort(X.pm)} + ${mShort(X.m)}</small></th>`}<th colspan="2" class="h4">% Thực đạt</th><th colspan="2" class="h4">SL vượt &gt;120%</th><th colspan="2" class="h5">Đạt/Rớt</th>${G}<th colspan="2" class="h6">Về đích sớm</th>${G}<th colspan="2" class="h7">Eframe</th>${loyHead(X.m)}</tr>` +
-    `<tr>${lv2(1)}${lv2(2)}${(VS ? [3, 4, 4, 5] : [3, 8, 4, 4, 5]).map(lv2).join('')}<th class="h6 vb1">Còn thiếu</th><th class="h6">Đạt/Rớt</th><th class="h7 vb1">Ký Eframe</th><th class="h7">Số tài khoản</th>${loySub}</tr></thead><tbody>`;
+    `<tr>${lv2(1)}${lv2(2)}${(VS ? [3, 4, 4, 5] : [3, 8, 4, 4, 5]).map(lv2).join('')}<th class="h6 vb1">Còn thiếu</th><th class="h6">Đạt/Rớt</th><th class="h7 vb1">Ký Eframe</th><th class="h7">Số tài khoản</th>${loySubF(X.m)}</tr></thead><tbody>`;
   for (const x of list.slice(0, TT_N)){
     const r = R[x.ri], ci = CI[x.c] || [];
     const ac = (v, lv) => `<td class="num vac${v ? '' : ' dn'}" data-vs="${x.c}" data-lv="${lv}" title="Bấm xem SL từng SKU theo ngày">${v ? ttF(v) : '<b>0</b>'}</td>`;
@@ -6732,7 +6758,8 @@ function dupPop(stk){
 
 $('tLStat').addEventListener('click', e => {
   e.stopPropagation();
-  if (e.target.closest('[data-clrall]')){ TT_FL.dr.clear(); TT_FL.vds.clear(); TT_FL.pct.s.clear(); TT_FL.gap.s.clear(); TT_FL.gv.clear(); TT_FL.lg.clear(); TT_FL.ln.clear(); $('tLStat').querySelectorAll('.ddp').forEach(p => p.hidden = true); TT_N = 200; renderTitan(); return; }
+  if (e.target.closest('[data-clrall]')){ TT_FL.dr.clear(); TT_FL.vds.clear(); TT_FL.pct.s.clear(); TT_FL.gap.s.clear(); TT_FL.gv.clear(); TT_FL.lg.clear(); TT_FL.ln.clear(); TT_FL.lp.clear(); TT_FL.lx.clear(); $('tLStat').querySelectorAll('.ddp').forEach(p => p.hidden = true); TT_N = 200; renderTitan(); return; }
+  const lpb = e.target.closest('[data-lpv]'); if (lpb){ const v = lpb.dataset.lpv; if (!v) TT_FL.lp.clear(); else if (TT_FL.lp.has(v)) TT_FL.lp.delete(v); else TT_FL.lp.add(v); TT_N = 200; renderTitan(); return; }
   const d = e.target.closest('.ddf'); if (!d) return; const k = d.dataset.f, p = d.querySelector('.ddp');
   if (e.target.closest('.ddb')){ const open = p.hidden; $('tLStat').querySelectorAll('.ddp').forEach(x => x.hidden = true); if (open){ ttPanel(k); p.hidden = false; } return; }
   if (e.target.closest('[data-done]')){ p.hidden = true; return; }
@@ -6831,11 +6858,11 @@ $('tLXls').addEventListener('click', async () => {
   const msg = $('tLMsg'), L = TT_LAST && TT_LAST.list; if (!L || !L.length){ msg.textContent = 'Không có khách để tải.'; return; }
   msg.textContent = 'Đang tạo file…';
   const X = TT_LAST.X, r1 = v => Math.round(v * 10) / 10;
-  const head = ['STT', 'Mã Route', 'Mã KH', 'Tên KH', 'Thứ', 'Loại hình', 'Đăng ký Mức 1 (LRB-AQF)', (isVip(X.m) ? 'Đăng ký Mức 2 (LRB CAN)' : 'Đăng ký Mức 2 (LRB)'), 'Thực đạt Mức 1', 'Thực đạt Mức 2', 'Còn thiếu Mức 1', 'Còn thiếu Mức 2', 'Còn thiếu Quý Mức 1', 'Còn thiếu Quý Mức 2', '% Thực đạt Mức 1', '% Thực đạt Mức 2', 'Đạt/Rớt Mức 1', 'Đạt/Rớt Mức 2', 'Còn thiếu VĐS', 'Đạt/Rớt VĐS', 'Ký Eframe', (isVip(X.m) ? 'STK' : 'STK (DS Titan)'), 'STK (Eframe)', `Loyalty: Target đến T${+LOY_TO.slice(5)}`, `Loyalty: Thực hiện đến T${+LOY_TO.slice(5)}`, 'Loyalty: Tổng chỉ tiêu', 'Loyalty: Thực hiện', 'Loyalty: +/-', 'Loyalty: Tổng tiền', `Loyalty: Số tháng tham gia (đến T${+LOY_TO.slice(5)})`, 'Loyalty: Số tháng đạt'];
+  const head = ['STT', 'Mã Route', 'Mã KH', 'Tên KH', 'Thứ', 'Loại hình', 'Đăng ký Mức 1 (LRB-AQF)', (isVip(X.m) ? 'Đăng ký Mức 2 (LRB CAN)' : 'Đăng ký Mức 2 (LRB)'), 'Thực đạt Mức 1', 'Thực đạt Mức 2', 'Còn thiếu Mức 1', 'Còn thiếu Mức 2', 'Còn thiếu Quý Mức 1', 'Còn thiếu Quý Mức 2', '% Thực đạt Mức 1', '% Thực đạt Mức 2', 'Đạt/Rớt Mức 1', 'Đạt/Rớt Mức 2', 'Còn thiếu VĐS', 'Đạt/Rớt VĐS', 'Ký Eframe', (isVip(X.m) ? 'STK' : 'STK (DS Titan)'), 'STK (Eframe)', `Loyalty: Target đến T${+LOY_TO.slice(5)}`, `Loyalty: Thực hiện đến T${+LOY_TO.slice(5)}`, 'Loyalty: Tổng chỉ tiêu', 'Loyalty: Thực hiện', 'Loyalty: +/-', 'Loyalty: Tổng tiền', `Loyalty: Số tháng tham gia (đến T${+(X.m > LOY_TO ? X.m : LOY_TO).slice(5)})`, 'Loyalty: Số tháng đạt', 'Loyalty: Xét thưởng'];
   const body = L.map((x, i) => { const r = R[x.ri], ci = CI[x.c] || [], a = TACC[x.c] || [], e = efOf(x.c) || [];
     const y = loyOf(x, X.m, ttPay(x));
     return [i + 1, r.code, CC[x.c], ci[0] || '', thuTxt(ci[4]), x.lh, x.t1, x.t2, r1(x.a1) || '', r1(x.a2) || '', r1(x.g1), r1(x.g2), x.noQ ? '' : r1(x.qg1), x.noQ ? '' : r1(x.qg2), x.p1, x.p2,
-      x.ok1 ? (x.vOk ? 'Đạt VĐS' : 'Đạt') : 'Rớt', x.ok2 ? 'Đạt' : 'Rớt', x.dk1 ? 'Đạt' : x.vEnd ? '' : r1(x.gv), x.vst, e[0] || '', a[0] || '', e[1] || '', r1(y.t0) || '', r1(y.a0) || '', r1(y.t) || '', r1(y.a) || '', y.t || y.a ? r1(y.g) : '', y.mo || '', y.p || '', y.n || '']; });
+      x.ok1 ? (x.vOk ? 'Đạt VĐS' : 'Đạt') : 'Rớt', x.ok2 ? 'Đạt' : 'Rớt', x.dk1 ? 'Đạt' : x.vEnd ? '' : r1(x.gv), x.vst, e[0] || '', a[0] || '', e[1] || '', r1(y.t0) || '', r1(y.a0) || '', r1(y.t) || '', r1(y.a) || '', y.t || y.a ? r1(y.g) : '', y.mo || '', y.p || '', y.n || '', y.xs === 'na' ? '' : loyXsT(y) + ' · ' + loyXsN(y)]; });
   const VQ = isVip(X.m), KM0 = k0 => VQ && k0 >= 12 ? k0 + 2 : k0, KM = k0 => !VQ ? k0 : k0 === 4 ? -1 : KM0(k0 > 4 ? k0 - 1 : k0);
   const hd = VQ ? (h0 => [...h0.slice(0, 4), 'Trạng thái', ...h0.slice(4)])(head.filter((_, k) => k !== 12 && k !== 13)) : head, bd2 = VQ ? body.map((rw, i) => (r2 => [...r2.slice(0, 4), L[i].st || '', ...r2.slice(4)])(rw.filter((_, k) => k !== 12 && k !== 13))) : body;
   const save = async (fn, data) => { if (!dlReady) await new Promise(r => setTimeout(r, 300)); if (dl){ await dl.save({filename: fn, data}); return; }
@@ -6851,7 +6878,7 @@ $('tLXls').addEventListener('click', async () => {
     const t1 = ws.getCell(1, 1); t1.value = VQ ? 'TRACKING SẢN LƯỢNG KHÁCH HÀNG VIP TẾT 2027' : 'TRACKING SẢN LƯỢNG KHÁCH HÀNG TITAN'; t1.font = {bold: true, size: 13, color: {argb: 'FFFFFFFF'}}; t1.fill = fill('FF7C2D12'); t1.alignment = {vertical: 'middle', indent: 1}; ws.getRow(1).height = 22;
     const t2 = ws.getCell(2, 1); t2.value = `${mName(X.m)} · dữ liệu ${dLabel(DATES[X.a])} – ${dLabel(DATES[X.b])} · ${$('tNpp').value || 'Tất cả NPP'}${ssLabel('t') ? ' · ' + ssLabel('t') : ''} · ${fmt(L.length)} KH`; t2.font = {italic: true, size: 10, color: {argb: 'FF475569'}};
     // group header row + column header row
-    const G = [[1, 6, 'Thông tin khách hàng', 'FFE2E8F0'], [7, 8, 'Đăng ký', 'FFBFDBFE'], [9, 10, 'Thực đạt', 'FFBBF7D0'], [11, 12, 'Còn thiếu', 'FFFECACA'], [13, 14, `Còn thiếu Quý (${mShort(X.pm)} + ${mShort(X.m)})`, 'FFFBCFE8'], [15, 16, '% Thực đạt', 'FFFDE68A'], [17, 18, 'Đạt/Rớt', 'FFDDD6FE'], [19, 20, 'Về đích sớm', 'FFFED7AA'], [21, 23, 'Eframe / Tài khoản', 'FFBAE6FD'], [24, 30, `Loyalty lũy kế T1 – T${+X.m.slice(5)}/2026`, 'FFFBCFE8']];
+    const G = [[1, 6, 'Thông tin khách hàng', 'FFE2E8F0'], [7, 8, 'Đăng ký', 'FFBFDBFE'], [9, 10, 'Thực đạt', 'FFBBF7D0'], [11, 12, 'Còn thiếu', 'FFFECACA'], [13, 14, `Còn thiếu Quý (${mShort(X.pm)} + ${mShort(X.m)})`, 'FFFBCFE8'], [15, 16, '% Thực đạt', 'FFFDE68A'], [17, 18, 'Đạt/Rớt', 'FFDDD6FE'], [19, 20, 'Về đích sớm', 'FFFED7AA'], [21, 23, 'Eframe / Tài khoản', 'FFBAE6FD'], [24, 31, `Loyalty lũy kế T1 – T${+X.m.slice(5)}/2026`, 'FFFBCFE8']];
     const colFill = k => k < 0 ? 'FFE2E8F0' : (G.find(g => k + 1 >= g[0] && k + 1 <= g[1]) || [])[3];
     const G2 = VQ ? G.filter(g => g[0] !== 13).map(g => g[0] > 14 ? [g[0] - 2, g[1] - 2, g[2], g[3]] : g).map(g => g[0] === 1 ? [1, g[1] + 1, g[2], g[3]] : [g[0] + 1, g[1] + 1, g[2], g[3]]) : G;
     G2.forEach(([a, b, t, c]) => { ws.mergeCells(4, a, 4, b); const cl = ws.getCell(4, a); cl.value = t; cl.font = {bold: true, size: 10, color: {argb: 'FF0F172A'}}; cl.fill = fill(c); cl.alignment = {horizontal: 'center', vertical: 'middle'}; for (let k = a; k <= b; k++) ws.getCell(4, k).border = {top: {style: 'medium'}, bottom: thin, left: k === a ? {style: 'medium'} : thin, right: k === b ? {style: 'medium'} : thin}; });
@@ -7150,7 +7177,7 @@ function clCmp(X){
   $('lCmp').innerHTML = X.rows.length ? h : '';
 }
 // list filters (Đạt/Rớt, VĐS, % Thực đạt, Còn thiếu, Còn thiếu VĐS) as drop-down check lists, like Excel filters
-const CL_FL = {dr: new Set(), vds: new Set(), pct: {lv: 2, s: new Set()}, gap: {lv: 2, s: new Set()}, gv: new Set(), lg: new Set(), ln: new Set()};
+const CL_FL = {dr: new Set(), vds: new Set(), pct: {lv: 2, s: new Set()}, gap: {lv: 2, s: new Set()}, gv: new Set(), lg: new Set(), ln: new Set(), lp: new Set(), lx: new Set()};
 const CL_GB = [['ok', 'Đạt (vượt +)'], ['0', 'Đạt (0 · vừa đủ)'], ['1a', '−1 → −3'], ['1b', '−4 → −5'], ['1', '−6 → −10'], ['2', '−11 → −20'], ['3', '−21 → −30'], ['4', '−31 → −50'], ['5', '−51 → −100'], ['6', 'Dưới −100']];
 const clGb = g => g > 1e-9 ? 'ok' : g >= -1e-9 ? '0' : -g <= 3 ? '1a' : -g <= 5 ? '1b' : -g <= 10 ? '1' : -g <= 20 ? '2' : -g <= 30 ? '3' : -g <= 50 ? '4' : -g <= 100 ? '5' : '6';
 const clGvB = x => !x.el ? 'na' : clGb(x.dk1 ? 1 : x.gv);
@@ -7166,14 +7193,15 @@ function clPass(x, skip){
   if (!loyPass(x, F, skip)) return false;
   return true;
 }
-const CL_DD = [['dr', 'Đạt/Rớt'], ['vds', 'VĐS'], ['pct', '% Thực đạt'], ['gap', 'Còn thiếu'], ['gv', 'Còn thiếu VĐS'], ['lg', 'Loyalty: SL còn thiếu'], ['ln', 'Loyalty: Số tháng đạt']];
+const CL_DD = [['dr', 'Đạt/Rớt'], ['vds', 'VĐS'], ['pct', '% Thực đạt'], ['gap', 'Còn thiếu'], ['gv', 'Còn thiếu VĐS'], ['lg', 'Loyalty: SL còn thiếu'], ['ln', 'Loyalty: Số tháng đạt'], ['lx', 'Loyalty: Xét thưởng']];
 function clBar(){
   if ($('lLStat').dataset.init) return; $('lLStat').dataset.init = '1';
   $('lLStat').innerHTML = CL_DD.map(([k, t]) => `<div class="ddf" data-f="${k}"><button type="button" class="ddb">${t} <span class="bn" hidden></span> ▾</button><div class="ddp" hidden></div></div>`).join('') +
-    '<button type="button" class="reset" data-clrall="1">Bỏ lọc</button>';
+    '<button type="button" class="reset" data-clrall="1">Bỏ lọc</button><div class="lpRow"></div>';
 }
 function clBadges(){
-  const n = {dr: CL_FL.dr.size, vds: CL_FL.vds.size, pct: CL_FL.pct.s.size, gap: CL_FL.gap.s.size, gv: CL_FL.gv.size, lg: CL_FL.lg.size, ln: CL_FL.ln.size};
+  const n = {dr: CL_FL.dr.size, vds: CL_FL.vds.size, pct: CL_FL.pct.s.size, gap: CL_FL.gap.s.size, gv: CL_FL.gv.size, lg: CL_FL.lg.size, ln: CL_FL.ln.size, lx: CL_FL.lx.size};
+  loyLpRow($('lLStat').querySelector('.lpRow'), (CL_LAST || []).filter(x => clPass(x, 'lp')), CL_FL);
   $('lLStat').querySelectorAll('.ddf').forEach(d => { const b = d.querySelector('.bn'), v = n[d.dataset.f]; b.hidden = !v; b.textContent = v; d.classList.toggle('on', !!v); });
 }
 function clPanel(k){
@@ -7181,7 +7209,7 @@ function clPanel(k){
   const cb = (v, l, on, n) => `<label><input type="checkbox" value="${v}" ${on ? 'checked' : ''}> ${l}${n != null ? ` <span class="sub">(${fmt(n)})</span>` : ''}</label>`;
   const lvSel = lv => `<div class="ddlv">Mức: <button type="button" data-lv="1" aria-pressed="${lv === 1}">Mức 1 (LRB−AQF)</button><button type="button" data-lv="2" aria-pressed="${lv === 2}">Mức 2 (LRB)</button></div>`;
   let h = '';
-  if (k === 'lg' || k === 'ln') h = loyPanel(k, rows, CL_FL, cb);
+  if (k === 'lg' || k === 'ln' || k === 'lx') h = loyPanel(k, rows, CL_FL, cb);
   else if (k === 'dr') h = ['1', '2'].map(lv => `<div class="ddg"><b>Mức ${lv}</b>${cb(lv + 'd', 'Đạt', CL_FL.dr.has(lv + 'd'), rows.filter(x => lv === '1' ? x.ok1 : x.ok2).length)}${cb(lv + 'r', 'Rớt', CL_FL.dr.has(lv + 'r'), rows.filter(x => !(lv === '1' ? x.ok1 : x.ok2)).length)}</div>`).join('');
   else if (k === 'vds') h = cb('d', 'Đạt', CL_FL.vds.has('d'), rows.filter(x => x.vOk).length) + cb('r', 'Rớt', CL_FL.vds.has('r'), rows.filter(x => x.el && !x.vOk).length) + cb('na', 'Không áp dụng', CL_FL.vds.has('na'), rows.filter(x => !x.el).length);
   else if (k === 'pct'){ const lv = CL_FL.pct.lv, cnt = new Map(); rows.forEach(x => { const v = clPv(x, lv); cnt.set(v, (cnt.get(v) || 0) + 1); });
@@ -7196,7 +7224,7 @@ function clList(X){
   clBar();
   const all = X.rows, q = CL_Q.trim().toLowerCase();
   CL_LAST = all;
-  for (const x of all) x.ly = loyOf(x, X.m, false);
+  for (const x of all) x.ly = loyOf(x, X.m, clPay(x));
   // same account number on several customers of the Club list
   CL_DUP = new Map(); for (const x of all){ const a = CLACC[x.c]; if (a && a[0]) (CL_DUP.get(a[0]) || CL_DUP.set(a[0], []).get(a[0])).push(x); }
   const ds = [...new Set(all.flatMap(x => ((CI[x.c] || [])[4] || '').split(',').filter(Boolean)))].sort((a, b) => a - b);
@@ -7217,7 +7245,7 @@ function clList(X){
   const G = '<th class="vgp" rowspan="2"></th>', g = '<td class="vgp"></td>', lv2 = k => `<th class="h${k} vb1" title="Mức 1">LRB−<br>AQF</th><th class="h${k}" title="Mức 2">LRB</th>`, b = t => `<th rowspan="2" class="hb">${t}</th>`;
   const ov = (a, t) => t > 0 && a > 1.2 * t + 1e-9 ? `<td class="num vov"><b>+${clF(Math.round((a - 1.2 * t) * 10) / 10)}</b></td>` : '<td class="num"></td>';
   let h = `<thead><tr>${kc.map(b).join('')}${G}<th colspan="2" class="h1">Đăng ký</th>${G}<th colspan="2" class="h2">Thực đạt <small>(bấm xem SKU)</small></th>${G}<th colspan="2" class="h3">Còn thiếu</th><th colspan="2" class="h4">% Thực đạt</th><th colspan="2" class="h4">SL vượt &gt;120%</th><th colspan="2" class="h5">Đạt/Rớt</th>${G}<th colspan="2" class="h6">Về đích sớm</th>${G}<th colspan="2" class="h7">Eframe</th>${loyHead(X.m)}</tr>` +
-    `<tr>${[1, 2, 3, 4, 4, 5].map(lv2).join('')}<th class="h6 vb1">Còn thiếu</th><th class="h6">Đạt/Rớt</th><th class="h7 vb1">Ký Eframe</th><th class="h7">Số tài khoản</th>${loySub}</tr></thead><tbody>`;
+    `<tr>${[1, 2, 3, 4, 4, 5].map(lv2).join('')}<th class="h6 vb1">Còn thiếu</th><th class="h6">Đạt/Rớt</th><th class="h7 vb1">Ký Eframe</th><th class="h7">Số tài khoản</th>${loySubF(X.m)}</tr></thead><tbody>`;
   for (const x of list.slice(0, CL_N)){
     const r = R[x.ri], ci = CI[x.c] || [];
     const ac = (v, lv) => `<td class="num vac${v ? '' : ' dn'}" data-vs="${x.c}" data-lv="${lv}" title="Bấm xem SL từng SKU theo ngày">${v ? clF(v) : '<b>0</b>'}</td>`;
@@ -7239,7 +7267,8 @@ function clDupPop(stk){
 
 $('lLStat').addEventListener('click', e => {
   e.stopPropagation();
-  if (e.target.closest('[data-clrall]')){ CL_FL.dr.clear(); CL_FL.vds.clear(); CL_FL.pct.s.clear(); CL_FL.gap.s.clear(); CL_FL.gv.clear(); CL_FL.lg.clear(); CL_FL.ln.clear(); $('lLStat').querySelectorAll('.ddp').forEach(p => p.hidden = true); CL_N = 200; renderClub(); return; }
+  if (e.target.closest('[data-clrall]')){ CL_FL.dr.clear(); CL_FL.vds.clear(); CL_FL.pct.s.clear(); CL_FL.gap.s.clear(); CL_FL.gv.clear(); CL_FL.lg.clear(); CL_FL.ln.clear(); CL_FL.lp.clear(); CL_FL.lx.clear(); $('lLStat').querySelectorAll('.ddp').forEach(p => p.hidden = true); CL_N = 200; renderClub(); return; }
+  const lpb = e.target.closest('[data-lpv]'); if (lpb){ const v = lpb.dataset.lpv; if (!v) CL_FL.lp.clear(); else if (CL_FL.lp.has(v)) CL_FL.lp.delete(v); else CL_FL.lp.add(v); CL_N = 200; renderClub(); return; }
   const d = e.target.closest('.ddf'); if (!d) return; const k = d.dataset.f, p = d.querySelector('.ddp');
   if (e.target.closest('.ddb')){ const open = p.hidden; $('lLStat').querySelectorAll('.ddp').forEach(x => x.hidden = true); if (open){ clPanel(k); p.hidden = false; } return; }
   if (e.target.closest('[data-done]')){ p.hidden = true; return; }
@@ -7267,11 +7296,11 @@ $('lLXls').addEventListener('click', async () => {
   const msg = $('lLMsg'), L = CL_LAST && CL_LAST.list; if (!L || !L.length){ msg.textContent = 'Không có khách để tải.'; return; }
   msg.textContent = 'Đang tạo file…';
   const X = CL_LAST.X, r1 = v => Math.round(v * 10) / 10;
-  const head = ['STT', 'Mã Route', 'Mã KH', 'Tên KH', 'Thứ', 'Loại hình', 'Kênh', 'Đăng ký Mức 1 (LRB-AQF)', 'Đăng ký Mức 2 (LRB)', 'Thực đạt Mức 1', 'Thực đạt Mức 2', 'Còn thiếu Mức 1', 'Còn thiếu Mức 2', '% Thực đạt Mức 1', '% Thực đạt Mức 2', 'Đạt/Rớt Mức 1', 'Đạt/Rớt Mức 2', 'Còn thiếu VĐS', 'Đạt/Rớt VĐS', 'Ký Eframe', 'STK (DS Club)', 'STK (Eframe)', `Loyalty: Target đến T${+LOY_TO.slice(5)}`, `Loyalty: Thực hiện đến T${+LOY_TO.slice(5)}`, 'Loyalty: Tổng chỉ tiêu', 'Loyalty: Thực hiện', 'Loyalty: +/-', 'Loyalty: Tổng tiền', `Loyalty: Số tháng tham gia (đến T${+LOY_TO.slice(5)})`, 'Loyalty: Số tháng đạt'];
+  const head = ['STT', 'Mã Route', 'Mã KH', 'Tên KH', 'Thứ', 'Loại hình', 'Kênh', 'Đăng ký Mức 1 (LRB-AQF)', 'Đăng ký Mức 2 (LRB)', 'Thực đạt Mức 1', 'Thực đạt Mức 2', 'Còn thiếu Mức 1', 'Còn thiếu Mức 2', '% Thực đạt Mức 1', '% Thực đạt Mức 2', 'Đạt/Rớt Mức 1', 'Đạt/Rớt Mức 2', 'Còn thiếu VĐS', 'Đạt/Rớt VĐS', 'Ký Eframe', 'STK (DS Club)', 'STK (Eframe)', `Loyalty: Target đến T${+LOY_TO.slice(5)}`, `Loyalty: Thực hiện đến T${+LOY_TO.slice(5)}`, 'Loyalty: Tổng chỉ tiêu', 'Loyalty: Thực hiện', 'Loyalty: +/-', 'Loyalty: Tổng tiền', `Loyalty: Số tháng tham gia (đến T${+(X.m > LOY_TO ? X.m : LOY_TO).slice(5)})`, 'Loyalty: Số tháng đạt', 'Loyalty: Xét thưởng'];
   const body = L.map((x, i) => { const r = R[x.ri], ci = CI[x.c] || [], a = CLACC[x.c] || [], e = efOf(x.c) || [];
     const y = loyOf(x, X.m, clPay(x));
     return [i + 1, r.code, CC[x.c], ci[0] || '', thuTxt(ci[4]), x.lh, x.kn, x.t1, x.t2, r1(x.a1) || '', r1(x.a2) || '', r1(x.g1), r1(x.g2), x.p1, x.p2,
-      x.ok1 ? (x.vOk ? 'Đạt VĐS' : 'Đạt') : 'Rớt', x.ok2 ? 'Đạt' : 'Rớt', !x.el ? '' : x.dk1 ? 'Đạt' : x.vEnd ? '' : r1(x.gv), x.vst, e[0] || '', a[0] || '', e[1] || '', r1(y.t0) || '', r1(y.a0) || '', r1(y.t) || '', r1(y.a) || '', y.t || y.a ? r1(y.g) : '', y.mo || '', y.p || '', y.n || '']; });
+      x.ok1 ? (x.vOk ? 'Đạt VĐS' : 'Đạt') : 'Rớt', x.ok2 ? 'Đạt' : 'Rớt', !x.el ? '' : x.dk1 ? 'Đạt' : x.vEnd ? '' : r1(x.gv), x.vst, e[0] || '', a[0] || '', e[1] || '', r1(y.t0) || '', r1(y.a0) || '', r1(y.t) || '', r1(y.a) || '', y.t || y.a ? r1(y.g) : '', y.mo || '', y.p || '', y.n || '', y.xs === 'na' ? '' : loyXsT(y) + ' · ' + loyXsN(y)]; });
   const save = async (fn, data) => { if (!dlReady) await new Promise(r => setTimeout(r, 300)); if (dl){ await dl.save({filename: fn, data}); return; }
     const l = document.createElement('a'); l.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); l.download = fn; l.click(); };
   const name = `Tracking_Club_${X.m}`;
@@ -7285,7 +7314,7 @@ $('lLXls').addEventListener('click', async () => {
     const t1 = ws.getCell(1, 1); t1.value = 'TRACKING SẢN LƯỢNG KHÁCH HÀNG CLUB'; t1.font = {bold: true, size: 13, color: {argb: 'FFFFFFFF'}}; t1.fill = fill('FFA16207'); t1.alignment = {vertical: 'middle', indent: 1}; ws.getRow(1).height = 22;
     const t2 = ws.getCell(2, 1); t2.value = `${mName(X.m)} · dữ liệu ${dLabel(DATES[X.a])} – ${dLabel(DATES[X.b])} · ${$('lNpp').value || 'Tất cả NPP'}${ssLabel('l') ? ' · ' + ssLabel('l') : ''} · ${fmt(L.length)} KH`; t2.font = {italic: true, size: 10, color: {argb: 'FF475569'}};
     // group header row + column header row
-    const G = [[1, 7, 'Thông tin khách hàng', 'FFE2E8F0'], [8, 9, 'Đăng ký', 'FFBFDBFE'], [10, 11, 'Thực đạt', 'FFBBF7D0'], [12, 13, 'Còn thiếu', 'FFFECACA'], [14, 15, '% Thực đạt', 'FFFDE68A'], [16, 17, 'Đạt/Rớt', 'FFDDD6FE'], [18, 19, 'Về đích sớm', 'FFFED7AA'], [20, 22, 'Eframe / Tài khoản', 'FFBAE6FD'], [23, 29, `Loyalty lũy kế T1 – T${+X.m.slice(5)}/2026`, 'FFFBCFE8']];
+    const G = [[1, 7, 'Thông tin khách hàng', 'FFE2E8F0'], [8, 9, 'Đăng ký', 'FFBFDBFE'], [10, 11, 'Thực đạt', 'FFBBF7D0'], [12, 13, 'Còn thiếu', 'FFFECACA'], [14, 15, '% Thực đạt', 'FFFDE68A'], [16, 17, 'Đạt/Rớt', 'FFDDD6FE'], [18, 19, 'Về đích sớm', 'FFFED7AA'], [20, 22, 'Eframe / Tài khoản', 'FFBAE6FD'], [23, 30, `Loyalty lũy kế T1 – T${+X.m.slice(5)}/2026`, 'FFFBCFE8']];
     const colFill = k => (G.find(g => k + 1 >= g[0] && k + 1 <= g[1]) || [])[3];
     G.forEach(([a, b, t, c]) => { ws.mergeCells(4, a, 4, b); const cl = ws.getCell(4, a); cl.value = t; cl.font = {bold: true, size: 10, color: {argb: 'FF0F172A'}}; cl.fill = fill(c); cl.alignment = {horizontal: 'center', vertical: 'middle'}; for (let k = a; k <= b; k++) ws.getCell(4, k).border = {top: {style: 'medium'}, bottom: thin, left: k === a ? {style: 'medium'} : thin, right: k === b ? {style: 'medium'} : thin}; });
     const hr = ws.getRow(5); hr.height = 32;
