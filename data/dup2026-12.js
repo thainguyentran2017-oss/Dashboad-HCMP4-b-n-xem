@@ -1,4 +1,4 @@
-window.DUPCHK={"from": "01/12/2026", "to": "12/12/2026", "asof": "12/12/2026 13:00", "n": 4625, "nkh": 1124, "img": "data/dupimg2026-12.js", "rt": [["197RP35001", "Phạm Phước Tuấn", 914, 188, 5], ["197RP35002", "Phạm Nữ Ngọc Thanh", 633, 178, 15], ["197RP35003", "Nguyễn Thị Diễm My", 657, 177, 2], ["197RP35006", "Nguyễn Văn Lộc", 698, 180, 10], ["197RP35007", "Trần Ngọc Huy", 720, 174, 4], ["197RP35008", "Phan Thị Lâm", 687, 187, 14], ["197RWS0001", "WSR082_Phan Hồng Hạnh", 316, 40, 2]], "g": []};
+window.DUPCHK={"from": "01/12/2026", "to": "20/12/2026", "asof": "21/12/2026 12:30", "n": 7087, "nkh": 1163, "img": "data/dupimg2026-12.js", "rt": [["197RP35001", "Phạm Phước Tuấn", 1409, 192, 0], ["197RP35002", "Phạm Nữ Ngọc Thanh", 1029, 183, 8], ["197RP35003", "Nguyễn Thị Diễm My", 1005, 183, 0], ["197RP35006", "Nguyễn Văn Lộc", 1168, 189, 2], ["197RP35007", "Trần Ngọc Huy", 933, 183, 0], ["197RP35008", "Phan Thị Lâm", 1047, 193, 0], ["197RWS0001", "WSR082_Phan Hồng Hạnh", 496, 40, 12]], "g": []};
 /* Rà soát ảnh trùng khác khách hàng (DMS · Danh sách hình ảnh trưng bày) — chỉ bảng chính */
 (function(){
   const X = window.DUPCHK; if (!X) return;
