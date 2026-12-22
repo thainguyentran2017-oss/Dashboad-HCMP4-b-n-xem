@@ -174,7 +174,7 @@ table.c3t tfoot td,table.ttt tfoot td{background:#166534!important;color:#fff!im
 table.c3t td.c3c{cursor:pointer;text-decoration:underline dotted}table.c3t td.c3c:hover{background:#ecfdf5!important}
 #tLTable small.vipr{display:block;color:#7c3aed;font-weight:600;cursor:pointer;text-decoration:underline dotted}#tLTable small.vipr:hover{color:#5b21b6}
 #attDet .rwh,#tRwBox .rwh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}#tRwBox .rwh h3{margin:0;font-size:17px;color:#6d28d9}table.rwt td.c b.ok{color:var(--good)}table.rwt td.c b.no{color:#b91c1c}table.rwt tr.rwsum td{background:#ede9fe;font-weight:800}table.rwt td.ex{font-size:12px;color:var(--ink2);white-space:normal;max-width:420px;text-align:left!important}#tLTable small.vipn{display:block;color:#b91c1c;font-weight:600}#tLTable tr.vipx td{background:#fff7ed}
-.vipm{margin-top:14px;padding-top:6px;border-top:2px dashed var(--line)}.gsel{display:flex;gap:6px;flex-wrap:wrap}.gsel button,.dpk .chips button{border:2px solid #1f4fa3;background:#fff;color:#1f4fa3;font:inherit;font-weight:700;font-size:13px;border-radius:8px;padding:5px 12px;cursor:pointer}.gsel button[aria-pressed="true"],.dpk .chips button[aria-pressed="true"]{background:#1f4fa3;color:#fff}.dpk .chips button.part{background:#dbe7fb;color:#12305f}.dpk .mspanel{max-height:none!important;overflow:visible!important;min-width:320px;max-width:min(560px,94vw);padding:10px 12px}.dpk .dpl{font-weight:800;font-size:12.5px;color:#334155;margin:8px 0 4px}.dpk .chips{display:flex;flex-wrap:wrap;gap:5px}.dpk .chips.days button{min-width:38px;padding:4px 6px}.dpk .dpft{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}.kltab tr.klrow{cursor:pointer}.kltab tr.klrow:hover td{background:#e6f0ff!important}.klthd{display:inline-block;margin-right:10px}#cTable.ct6 td,#cTable.ct6 th{font-size:11px;padding-left:2px;padding-right:2px}.spnt td.spng{cursor:pointer}.spnt td.inv{background:#f3f7ee}.vipm .vph h3{margin:6px 0;font-size:17px;color:#6d28d9}
+.vipm{margin-top:14px;padding-top:6px;border-top:2px dashed var(--line)}.gsel{display:flex;gap:6px;flex-wrap:wrap}.gsel button,.dpk .chips button{border:2px solid #1f4fa3;background:#fff;color:#1f4fa3;font:inherit;font-weight:700;font-size:13px;border-radius:8px;padding:5px 12px;cursor:pointer}.gsel button[aria-pressed="true"],.dpk .chips button[aria-pressed="true"]{background:#1f4fa3;color:#fff}.dpk .chips button.part{background:#dbe7fb;color:#12305f}.dpk .mspanel{max-height:none!important;overflow:visible!important;min-width:320px;max-width:min(560px,94vw);padding:10px 12px}.dpk .dpl{font-weight:800;font-size:12.5px;color:#334155;margin:8px 0 4px}.dpk .chips{display:flex;flex-wrap:wrap;gap:5px}.dpk .chips.days button{min-width:38px;padding:4px 6px}.dpk .dpft{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}.kltab tr.klrow{cursor:pointer}.kltab tr.klrow:hover td{background:#e6f0ff!important}.klthd{display:inline-block;margin-right:4px}.klthd .ddb.ddb{border:2px solid #1e3a8a!important;border-radius:8px;background:#fff!important;color:#1e3a8a!important;font-weight:800;font-size:13px;padding:6px 12px}.klthd.on .ddb.ddb,.klthd.on .ddb.ddb b{background:#1e3a8a!important;color:#fff!important}.klthd .ddp{min-width:210px;text-align:left}.klthd .ddp label{font-size:13.5px;font-weight:600;color:#0f172a;padding:5px 4px}.klthd .ddp input{width:17px;height:17px;margin:0;flex:none}#cTable.ct6 td,#cTable.ct6 th{font-size:11px;padding-left:2px;padding-right:2px}.spnt td.spng{cursor:pointer}.spnt td.inv{background:#f3f7ee}.vipm .vph h3{margin:6px 0;font-size:17px;color:#6d28d9}
 table.vipt th.vga{background:#2f5597!important;color:#fff!important}table.vipt th.vgc{background:#92c47d!important;color:#1f2937!important}
 small.dfp{display:flex!important;justify-content:space-between;gap:4px;align-items:baseline;font-size:12px!important;font-weight:600}small.dfp .df{font-weight:800}small.dfp.pos,small.dfp.pos *{color:#15803d!important}small.dfp.neg,small.dfp.neg *{color:#dc2626!important}tfoot small.dfp.pos,tfoot small.dfp.pos *{color:#bbf7d0!important}tfoot small.dfp.neg,tfoot small.dfp.neg *{color:#fecaca!important}@media(min-width:761px){table.bgt td,table.bgt2t td{font-size:14px}}@media(max-width:760px){small.dfp{font-size:11px!important}}
 #bMatTw2{margin-top:14px}table.bgt tfoot small,table.bgt2t tfoot small{color:rgba(255,255,255,.88)!important}
@@ -3565,7 +3565,15 @@ $('cxBy').addEventListener('click', e => { const b = e.target.closest('button[da
 $('cxTw').addEventListener('click', e => { const td = e.target.closest('[data-cx]'); if (!td || !CX_X) return; const v = td.dataset.cx, p = v.indexOf('|'); CX_DET = [+v.slice(0, p), v.slice(p + 1)]; renderCx(CX_X); scrollTo({top: $('cxSec').getBoundingClientRect().top + scrollY - 90}); });
 $('cxBack').addEventListener('click', () => { CX_DET = null; if (CX_X) renderCx(CX_X); });
 // DS KH lấy hàng Sellout: gom theo KH theo bộ lọc (NPP / SS / DCR / Nhóm), chọn nhiều tháng cùng lúc; tích KH → bảng tuần / ngày + sản phẩm đã lấy
-let KL_THO = false, KL_N = 300, KL_MS = new Set(), KL_THU = new Set(), KL_PCT = new Set(), KL_LV = '', KL_SEL = new Set(), KL_SKU = null, KL_D1 = 1, KL_D2 = 31, KL_X = null, KL_ROWS = [];
+// lọc DS KH hàng Hót: 4 nút xổ xuống (Thứ, Chương trình, % hàng hot, % ngân sách sử dụng), mỗi nút tích chọn nhiều mục
+const KL_PG = new Set(), KL_NS = new Set();
+const klNsP = o => { const b = o.nv ? o.nv[0] + o.nv[1] : 0; return b ? (o.nu ? o.nu[0] + o.nu[1] : 0) / b : null; };
+const KL_NB = [['a', 'Chưa sử dụng (0%)', p => p === 0], ['b', '< 50%', p => p > 0 && p < .5], ['c', '50 – < 80%', p => p >= .5 && p < .8], ['d', '80 – < 100%', p => p >= .8 && p < 1 - 1e-9], ['e', '≥ 100%', p => p >= 1 - 1e-9]];
+const KL_GB = [['v', 'Vip Tết', o => /Vip|Titan/.test(o.pg)], ['c', 'Club', o => o.pg.includes('Club')], ['n', 'Không tham gia', o => !o.pg]];
+const klSet = k => ({thu: KL_THU, pg: KL_PG, pct: KL_PCT, ns: KL_NS})[k];
+const klPass = (o, x) => (x === 'thu' || !KL_THU.size || klThu(o.c).some(v => KL_THU.has(v))) && (x === 'pg' || !KL_PG.size || KL_GB.some(([k, , f]) => KL_PG.has(k) && f(o))) && (x === 'pct' || !KL_PCT.size || KL_PB.some(([k, , f]) => KL_PCT.has(k) && f(o.p))) &&
+  (x === 'ns' || !KL_NS.size || (p => p != null && KL_NB.some(([k, , f]) => KL_NS.has(k) && f(p)))(klNsP(o))) && (x === 'lv' || !KL_LV || (KL_LV === 'y' ? o.lv > 0 : !(o.lv > 0)));
+let KL_THO = '', KL_N = 300, KL_MS = new Set(), KL_THU = new Set(), KL_PCT = new Set(), KL_LV = '', KL_SEL = new Set(), KL_SKU = null, KL_D1 = 1, KL_D2 = 31, KL_X = null, KL_ROWS = [];
 const KL_PB = [['a', '< 20%', p => p < .2], ['b', '20 – < 40%', p => p >= .2 && p < .4], ['c', '40 – < 60%', p => p >= .4 && p < .6], ['d', '60 – < 100%', p => p >= .6 && p < 1 - 1e-9], ['e', '≥ 100%', p => p >= 1 - 1e-9]];
 let KL_K = null;
 function klKinds(){ if (KL_K) return KL_K;
@@ -3663,19 +3671,20 @@ $('khBy').addEventListener('click', e => { const b = e.target.closest('button[da
 function renderKl(X){
   if (!$('klTw')) return; KL_X = X;
   const {ms, L} = klData(X), TH = ['2', '3', '4', '5', '6', '7', '8'];
-  const F = L.filter(o => (!KL_THU.size || klThu(o.c).some(v => KL_THU.has(v))) && (!KL_PCT.size || KL_PB.some(([k, , f]) => KL_PCT.has(k) && f(o.p))) && (!KL_LV || (KL_LV === 'y' ? o.lv > 0 : !(o.lv > 0))));
+  const F = L.filter(o => klPass(o));
   KL_ROWS = F; const fs = new Set(L.map(o => o.c)); [...KL_SEL].forEach(c => { if (!fs.has(c)) KL_SEL.delete(c); });
   const hideN = !!$('nNpp').value || SSSEL.n.size > 0 || !!$('nDcr').value, hideS = SSSEL.n.size > 0 || !!$('nDcr').value;
   const mLab = ms.map(m => mShort(m) + '/' + m.slice(2, 4)).join(', ');
   const btn = (attr, v, on, t, n) => `<button type="button" ${attr}="${v}" aria-pressed="${on}">${t}${n != null ? ` <small>${fmt(n)}</small>` : ''}</button>`;
   const mb = `<div class="sothu klbar" role="group" aria-label="Chọn tháng (chọn nhiều)"><span class="lab">Tháng:</span>${btn('data-klm', '', !KL_MS.size, `Theo bộ lọc (${mShort(X.m)})`)}${klMonths().map(m => btn('data-klm', m, KL_MS.has(m), mShort(m) + '/' + m.slice(2, 4))).join('')}` +
     (KL_MS.size ? `<span class="lab">Từ ngày</span><select id="klD1" aria-label="Từ ngày">${Array.from({length: 31}, (_, i) => `<option${i + 1 === KL_D1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select><span class="lab">đến</span><select id="klD2" aria-label="Đến ngày">${Array.from({length: 31}, (_, i) => `<option${i + 1 === KL_D2 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>` : '') + '</div>';
-  const tb = `<div class="sothu klbar" role="group" aria-label="Chọn thứ (chọn nhiều)"><span class="lab">Thứ:</span>${btn('data-klt', '', !KL_THU.size, 'Tất cả', L.length)}${TH.map(v => btn('data-klt', v, KL_THU.has(v), v === '8' ? 'CN' : 'Thứ ' + v, L.filter(o => klThu(o.c).includes(v)).length)).join('')}</div>`;
-  const thd = `<div class="ddf klthd${KL_THU.size ? ' on' : ''}"><button type="button" class="ddb" data-klthb="1">Thứ: <b>${KL_THU.size ? [...KL_THU].sort().map(v => v === '8' ? 'CN' : 'T' + v).join(', ') : 'Tất cả'}</b> ▾</button><div class="ddp"${KL_THO ? '' : ' hidden'}>` +
-    TH.map(v => `<label><input type="checkbox" data-klthv="${v}"${KL_THU.has(v) ? ' checked' : ''}> ${v === '8' ? 'Chủ nhật' : 'Thứ ' + v} <span class="sub">(${fmt(L.filter(o => klThu(o.c).includes(v)).length)})</span></label>`).join('') +
-    '<div class="ddft"><button type="button" class="reset" data-klthc="1">Bỏ chọn</button><button type="button" class="reset" data-klthd="1">Xong</button></div></div></div>';
-  const pb = `<div class="sothu klbar" role="group" aria-label="% hàng hot (chọn nhiều)">${thd}<span class="lab">% hàng hot:</span>${btn('data-klp', '', !KL_PCT.size, 'Tất cả')}${KL_PB.map(([k, t, f]) => btn('data-klp', k, KL_PCT.has(k), t, L.filter(o => f(o.p)).length)).join('')}` +
-    `<span class="lab">Lon vàng:</span>${btn('data-kll', '', !KL_LV, 'Tất cả')}${btn('data-kll', 'y', KL_LV === 'y', 'Có KM lon vàng', L.filter(o => o.lv > 0).length)}${btn('data-kll', 'n', KL_LV === 'n', 'Chưa có', L.filter(o => !(o.lv > 0)).length)}</div>`;
+  // nút xổ xuống: tên nút, danh sách [mã, tên, hàm lọc]
+  const dd = (k, t, I) => { const S0 = klSet(k), A = L.filter(o => klPass(o, k)), on = I.filter(([v]) => S0.has(v)).map(([, n]) => n);
+    return `<div class="ddf klthd${S0.size ? ' on' : ''}"><button type="button" class="ddb" data-klthb="${k}">${t}: <b>${!on.length ? 'Tất cả' : on.length > 2 ? on.length + ' mục' : on.join(', ')}</b> ▾</button><div class="ddp" data-dd="${k}"${KL_THO === k ? '' : ' hidden'}>` +
+      I.map(([v, n, f]) => `<label><input type="checkbox" data-klk="${k}" value="${v}"${S0.has(v) ? ' checked' : ''}> ${n} <span class="sub">(${fmt(A.filter(f).length)})</span></label>`).join('') +
+      `<div class="ddft"><button type="button" class="reset" data-klthc="${k}">Bỏ chọn</button><button type="button" class="reset" data-klthd="1">Xong</button></div></div></div>`; };
+  const pb = `<div class="sothu klbar" role="group" aria-label="Lọc danh sách KH (chọn nhiều)">${dd('thu', 'Thứ', TH.map(v => [v, v === '8' ? 'Chủ nhật' : 'Thứ ' + v, o => klThu(o.c).includes(v)]))}${dd('pg', 'Chương trình', KL_GB)}${dd('pct', '% hàng hot', KL_PB.map(([k, t, f]) => [k, t, o => f(o.p)]))}${dd('ns', '% ngân sách sử dụng', KL_NB.map(([k, t, f]) => [k, t, o => { const p = klNsP(o); return p != null && f(p); }]))}` +
+    `<span class="lab">Lon vàng:</span>${btn('data-kll', '', !KL_LV, 'Tất cả')}${btn('data-kll', 'y', KL_LV === 'y', 'Có KM lon vàng', L.filter(o => klPass(o, 'lv') && o.lv > 0).length)}${btn('data-kll', 'n', KL_LV === 'n', 'Chưa có', L.filter(o => klPass(o, 'lv') && !(o.lv > 0)).length)}</div>`;
   const S = {csd: 0, st: 0, aq: 0, t: 0, can: 0, lv: 0, nv: 0, nu: 0, nuv: 0};
   F.forEach(o => { const u = o.nu ? o.nu[0] + o.nu[1] : 0; S.nu += u; if (o.nv){ S.nv += o.nv[0] + o.nv[1]; S.nuv += u; } });
   const pc0 = p => (p * 100).toFixed(1).replace('.', ',') + '%';
@@ -3735,9 +3744,9 @@ $('klSec').addEventListener('click', e => { const b = e.target.closest('button')
   else if (b.dataset.klt != null){ KL_N = 300; const v = b.dataset.klt; if (!v) KL_THU.clear(); else KL_THU.has(v) ? KL_THU.delete(v) : KL_THU.add(v); }
   else if (b.dataset.klp != null){ KL_N = 300; const v = b.dataset.klp; if (!v) KL_PCT.clear(); else KL_PCT.has(v) ? KL_PCT.delete(v) : KL_PCT.add(v); }
   else if (b.dataset.kll != null){ KL_N = 300; KL_LV = b.dataset.kll; }
-  else if (b.dataset.klthb){ KL_THO = !KL_THO; const p = b.closest('.klthd').querySelector('.ddp'); p.hidden = !KL_THO; return; }
-  else if (b.dataset.klthd){ KL_THO = false; b.closest('.ddp').hidden = true; return; }
-  else if (b.dataset.klthc){ KL_N = 300; KL_THU.clear(); }
+  else if (b.dataset.klthb){ const k = b.dataset.klthb; KL_THO = KL_THO === k ? '' : k; document.querySelectorAll('.klthd .ddp').forEach(p => p.hidden = p.dataset.dd !== KL_THO); return; }
+  else if (b.dataset.klthd){ KL_THO = ''; b.closest('.ddp').hidden = true; return; }
+  else if (b.dataset.klthc){ KL_N = 300; klSet(b.dataset.klthc).clear(); }
   else if (b.id === 'klMore') KL_N += 300;
   else if (b.id === 'klClr'){ KL_SEL.clear(); KL_SKU = null; }
   else if (b.id === 'klSkuX') KL_SKU = null;
@@ -3747,13 +3756,13 @@ $('klSec').addEventListener('click', e => { const b = e.target.closest('button')
 $('klXls').addEventListener('click', async () => { if (!KL_X) return; const n = KL_N; KL_N = 1e9; renderKl(KL_X); try { await tableXls($('klTable'), 'TRACKING SELLOUT HÀNG HÓT · DANH SÁCH KH', $('klN').textContent, `Sellout_hang_Hot_${DATES[KL_X.b]}.xlsx`, $('klMsg')); } finally { KL_N = n; renderKl(KL_X); } });
 $('klSec').addEventListener('change', e => { const t = e.target; if (!KL_X) return;
   if (t.classList.contains('klck')){ const c = +t.dataset.c; t.checked ? KL_SEL.add(c) : KL_SEL.delete(c); if (!KL_SEL.has((KL_SKU || {}).c)) KL_SKU = null; t.closest('tr').classList.toggle('klon', t.checked); klDetail(KL_X, klMs(KL_X)); if (t.checked) requestAnimationFrame(() => { const d = $('klDet'); if (d.getBoundingClientRect().top > innerHeight - 120) d.scrollIntoView({block: 'start', behavior: 'smooth'}); }); return; }
-  if (t.dataset.klthv){ KL_N = 300; const v = t.dataset.klthv; t.checked ? KL_THU.add(v) : KL_THU.delete(v); KL_THO = true; renderKl(KL_X); return; }
+  if (t.dataset.klk){ KL_N = 300; const S = klSet(t.dataset.klk); t.checked ? S.add(t.value) : S.delete(t.value); KL_THO = t.dataset.klk; renderKl(KL_X); return; }
   if (t.id === 'klD1' || t.id === 'klD2'){ KL_D1 = +$('klD1').value; KL_D2 = +$('klD2').value; if (KL_D1 > KL_D2) [KL_D1, KL_D2] = [KL_D2, KL_D1]; KL_SKU = null; renderKl(KL_X); } });
 // bấm vào dòng KH → bảng chi tiết của KH đó thay cho danh sách (nút ← Trở lại)
 $('klSec').addEventListener('click', e => { if (!KL_X || e.target.closest('button, input, select, a, label')) return; const tr = e.target.closest('tr.klrow'); if (!tr) return;
   KL_SEL.clear(); KL_SEL.add(+tr.dataset.c); KL_SKU = null; KL_THO = false; renderKl(KL_X); $('hKl').scrollIntoView({block: 'start'}); });
 document.addEventListener('click', e => { if (KL_THO && !e.target.closest('.klthd')){ KL_THO = false; document.querySelectorAll('.klthd .ddp').forEach(p => p.hidden = true); } });
-$('nReset').addEventListener('click', () => { KL_MS.clear(); KL_THU.clear(); KL_PCT.clear(); KL_LV = ''; KL_SEL.clear(); KL_SKU = null; KL_D1 = 1; KL_D2 = 31; KL_N = 300; }, true);
+$('nReset').addEventListener('click', () => { KL_MS.clear(); KL_THU.clear(); KL_PCT.clear(); KL_PG.clear(); KL_NS.clear(); KL_LV = ''; KL_SEL.clear(); KL_SKU = null; KL_D1 = 1; KL_D2 = 31; KL_N = 300; }, true);
 // SL AQF drill-down: group → staff (routes) → days → customers who bought AQF that day
 // hovering (or tapping) an SL AQF cell drops down the pack sizes (dung tích); ticking sizes opens the drill-down for those sizes
 let N_AQ = null, N_X = null, AQ_HT = null;
@@ -10658,7 +10667,7 @@ bgView();
     window.DATA = JSON.parse(await un(DATA_GZ));
     const sc = document.createElement("script"); sc.textContent = (await un(EXT_GZ)) + "\n" + document.getElementById("appsrc").textContent; document.body.appendChild(sc);
     document.getElementById("kload").remove();
-    const LZ = ["data/p2025-01.js", "data/p2025-02.js", "data/p2025-03.js", "data/p2025-04.js", "data/p2025-05.js", "data/p2025-06.js", "data/p2025-07.js", "data/p2025-08.js", "data/p2025-09.js", "data/p2025-10.js", "data/p2025-12.js", "data/p2026-01.js", "data/p2026-02.js", "data/p2026-03.js", "data/p2026-04.js", "data/p2026-05.js", "data/p2026-06.js", "data/p2026-07.js", "data/p2026-08.js"], one = src => new Promise(r => { const t = document.createElement("script"); t.src = src + "?v=1797911579"; t.onload = t.onerror = r; document.body.appendChild(t); });
+    const LZ = ["data/p2025-01.js", "data/p2025-02.js", "data/p2025-03.js", "data/p2025-04.js", "data/p2025-05.js", "data/p2025-06.js", "data/p2025-07.js", "data/p2025-08.js", "data/p2025-09.js", "data/p2025-10.js", "data/p2025-12.js", "data/p2026-01.js", "data/p2026-02.js", "data/p2026-03.js", "data/p2026-04.js", "data/p2026-05.js", "data/p2026-06.js", "data/p2026-07.js", "data/p2026-08.js"], one = src => new Promise(r => { const t = document.createElement("script"); t.src = src + "?v=1797912195"; t.onload = t.onerror = r; document.body.appendChild(t); });
     setTimeout(async () => { for (const s of LZ) await one(s); window.addPrevMonths && window.addPrevMonths(); }, 1500);
   } catch (e) { document.getElementById("kload").textContent = "Trình duyệt này chưa mở được dashboard, hãy dùng Chrome, Edge, Safari hoặc Firefox bản mới."; console.error(e); }
 })();
