@@ -9,6 +9,7 @@ if SRC.lower().endswith('.csv'):
   def pdt(v):
     v=str(v).strip()
     if re.fullmatch(r'\d+(\.\d+)?',v): return datetime.datetime(1899,12,30)+datetime.timedelta(days=int(float(v)))
+    if re.match(r'\d{4}-\d\d-\d\d',v): return datetime.datetime.strptime(v[:10],'%Y-%m-%d')
     try: return datetime.datetime.strptime(v.split(' ')[0],'%m/%d/%Y')
     except Exception: return pd.NaT
   for c in ['Ngày (Đơn Hàng)','Ngày hóa đơn','Ngày mở mới']: d[c]=d[c].map(pdt)
@@ -18,6 +19,7 @@ else:
   d['Trái Tuyến']=d['Trái Tuyến'].map(lambda v: v is True or str(v).strip().lower()=='true')
 for c in d.columns:
   if d[c].dtype==object: d[c]=d[c].map(nf)
+if 'Loại Chứng Từ' in d.columns: d=d[d['Loại Chứng Từ'].isin(['Confirmed','Open'])&(d['Loại Hàng Tặng']=='S')].copy()
 if NPP=='auto': NPP=d['Tên NPP'].dropna().iloc[0]
 d=d[d['Tên NPP']==NPP].copy()
 M=D['dates'][-1][:7]; y,mo=map(int,M.split('-'))
@@ -59,6 +61,8 @@ rd=lambda v: round(float(v),4)
 drop=lambda key,pos: [x for x in D[key] if x[pos] not in NR]
 # skuEv
 g=d.groupby(['c','ri','di','k'])['q'].sum(); D['skuEv']=drop('skuEv',1)+[[int(a),int(b),int(c),int(k),rd(v)] for (a,b,c,k),v in g.items() if v]
+# skuQt: dòng SKU chưa thực giao đủ (SL thực giao < SL đi giao) → [c, ri, di, k, SL thực giao]; dòng không có ở đây = đã giao đủ
+gt=d.groupby(['c','ri','di','k'])['qt'].sum(); D['skuQt']=[x for x in D.get('skuQt',[]) if x[1] not in NR]+[[int(a),int(b),int(c),int(k),rd(gt[(a,b,c,k)])] for (a,b,c,k),v in g.items() if v>0 and gt[(a,b,c,k)]<v-0.001]
 # events: Revive ≥1 thùng/đơn → bit 1|2, Tea+ → 4, DE promo → 8
 F=collections.defaultdict(int)
 # SDO 2 theo tháng: T11/2026 = Tea+ (nhãn), từ T12/2026 = Coffee Energy (SP có 'coffee' + 'tăng lực/energy' trong tên)
@@ -137,3 +141,8 @@ html=html[:i]+'const DATA = '+json.dumps(D,ensure_ascii=False,separators=(',',':
 open(P,'w',encoding='utf8').write(html)
 print('NPP',NPP,'rows',len(d),'days',sorted(d.day.unique()),'last',last,'new cust',newc,'events',len(F),'dePk',len(pk),'deMiss',len(dm),'labels',len(LAB))
 print('dates',D['dates'][-1],'rawLast',D['rawLast']['d'])
+
+# tự dựng lại bảng So sánh 2025–2026 / SP mới sau mỗi lần nạp Rawdata
+import subprocess as _sp
+_sp.run(['python3','__SP__/yy_build.py'],stdout=_sp.DEVNULL)
+_sp.run(['python3','__SP__/spn_build.py'],stdout=_sp.DEVNULL)

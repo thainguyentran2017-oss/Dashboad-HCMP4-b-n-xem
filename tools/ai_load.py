@@ -16,7 +16,8 @@ for r in ws.iter_rows(min_row=5,values_only=True):
   d=r[22].day; asof=max(asof,d)
   if r[24]=='Đạt': o[5]|=1<<(d-1)
 old=D['ai'].get(M,{})
-A={'w':old.get('w'),'asof':asof,'a':list(P2.values())}
+FR={k[0] for k in P2}; KEEP=[x for x in old.get('a',[]) if x[1] not in FR]; print('tuyến trong file',sorted(D['routes'][r]['code'] for r in FR),'giữ',len(KEEP),'cũ của tuyến',sum(1 for x in old.get('a',[]) if x[1] in FR),'asof cũ',old.get('asof'),'w',old.get('w'))
+A={'w':old.get('w'),'asof':max(asof,old.get('asof') or 0),'a':KEEP+list(P2.values())}
 print('AI',M,'tài sản',len(A['a']),'asof',asof,'unknown',dict(unk))
 if DRY: json.dump(A,open('ai_dry.json','w'),ensure_ascii=False); sys.exit()
 for kk,v in old.items():
