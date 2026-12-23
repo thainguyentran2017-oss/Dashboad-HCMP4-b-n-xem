@@ -1470,7 +1470,7 @@ h1{font-size:20px!important}
       <div class="seg spnrf" role="group" aria-label="Lọc tuyến" id="spnR" hidden></div>
       <div class="sub" id="spnNote"></div>
       <div class="tw"><table class="rtab vdet yyt spnt" id="spnTable"></table></div>
-      <div class="vipm" id="spnKBox" hidden><style>#spnKBox .spnk td.c{text-align:center}#spnKBox .spnk td.c,#spnKBox .spnk td.c b{font-size:15px}#spnKBox .spnk th.kn{background:#dcfce7}#spnKBox .spnk th.kg{background:#fef3c7}#spnKBox .spnk tr.tot td{background:#e0e7ff;font-weight:800}</style>
+      <div class="vipm" id="spnKBox" hidden><style>#spnKBox .spnk td.c{text-align:center}#spnKBox .spnk td.c,#spnKBox .spnk td.c b{font-size:15px}#spnKBox .spnk th.kn{background:#dcfce7}#spnKBox .spnk th.kg{background:#fef3c7}#spnKBox .spnk tr.tot td{background:#e0e7ff;font-weight:800}#spnKBox .spnk th.cum{background:#e0e7ff}</style>
         <div class="ph"><h3 id="hSpnK">Danh sách KH</h3><span class="sub" id="spnKN"></span><div class="exp"><button type="button" class="xbtn" id="spnKXls">Tải Excel</button><span id="spnKMsg" class="sub"></span></div></div>
         <div class="sothu klbar" role="group" aria-label="Lọc KH" id="spnKF"></div>
         <div class="tw"><table class="rtab vdet clist spnk" id="spnKTable"></table></div>
@@ -5548,11 +5548,11 @@ const SPN_KF = {n: true, g: false}; let SPN_KN = 300, SPN_KA = null;
 function spnKList(X, MS, ds, keep, nm, selLab){
   const box = $('spnKBox'); box.hidden = false; SPN_KA = [X, MS, ds, keep, nm, selLab];
   const M = new Map(), miss = [];
-  for (const m of MS){ const src = m === CUR_M ? CUR.skuEv : (PREV[m] || {}).skuEv; if (!src){ miss.push(m); continue; }
+  for (const [mi, m] of MS.entries()){ const src = m === CUR_M ? CUR.skuEv : (PREV[m] || {}).skuEv; if (!src){ miss.push(m); continue; }
     for (const [c, ri, di, k, q] of src){ if (!q || (ds && !ds.has(di + 1)) || !keep(ri)) continue;
       const nw = SPN_K2.get(k) === SPN_G, rgb = (SKB[k] || [])[1] === 'RGB'; if (!nw && !rgb) continue;
-      let o = M.get(c); if (!o) M.set(c, o = {c, rq: new Map(), n: 0, g: 0, od: new Set()});
-      o.rq.set(ri, (o.rq.get(ri) || 0) + q); if (nw){ o.n += q; if (q > 0) o.od.add(m + ':' + di); } else o.g += q; } }
+      let o = M.get(c); if (!o) M.set(c, o = {c, rq: new Map(), n: 0, g: 0, od: new Set(), nm: MS.map(() => 0), gm: MS.map(() => 0)});
+      o.rq.set(ri, (o.rq.get(ri) || 0) + q); if (nw){ o.n += q; o.nm[mi] += q; if (q > 0) o.od.add(m + ':' + di); } else { o.g += q; o.gm[mi] += q; } } }
   const L = []; M.forEach(o => { let ri = -1, b = -Infinity; o.rq.forEach((v, r) => { if (v > b){ b = v; ri = r; } }); o.ri = ri; if (R[ri]) L.push(o); });
   const cN = L.filter(o => o.n > 0).length, cG = L.filter(o => o.g > 0).length, cB = L.filter(o => o.n > 0 && o.g > 0).length;
   const F = L.filter(o => (!SPN_KF.n || o.n > 0) && (!SPN_KF.g || o.g > 0));
@@ -5562,12 +5562,14 @@ function spnKList(X, MS, ds, keep, nm, selLab){
   $('hSpnK').textContent = 'Danh sách KH · ' + nm;
   $('spnKN').textContent = `${selLab} · ${fmt(F.length)} KH${SPN_KF.n && SPN_KF.g ? ' mua cả SP mới và hàng RGB' : SPN_KF.n ? ' có mua SP mới' : SPN_KF.g ? ' có mua hàng RGB' : ' mua SP mới hoặc hàng RGB'}${SPN_RS.size ? ' · tuyến đã chọn' : ''}${miss.length ? ` · chưa có dữ liệu chi tiết KH tháng ${miss.map(m => +m.slice(5) + '/' + m.slice(2, 4)).join(', ')}` : ''}`;
   const hideN = !!$('nNpp').value || SSSEL.n.size > 0 || !!$('nDcr').value, hideS = SSSEL.n.size > 0 || !!$('nDcr').value;
-  const S = {n: 0, g: 0, od: 0}; F.forEach(o => { S.n += o.n; S.g += o.g; S.od += o.od.size; });
-  const head = `<thead><tr>${hideN ? '' : '<th>Tên NPP</th>'}${hideS ? '' : '<th>Tên SS</th>'}<th>Mã Route</th><th>Nhân viên</th><th>Mã KH</th><th>Tên KH</th><th>Thứ</th><th>Loại hình</th><th class="kn">SL hàng mới<br><small>${esc(nm)}</small></th><th class="kg">SL hàng RGB<br><small>chai thủy tinh</small></th><th class="kn">Số đơn<br>SP mới</th></tr></thead>`;
+  const S = {n: 0, g: 0, od: 0, nm: MS.map(() => 0), gm: MS.map(() => 0)}; F.forEach(o => { S.n += o.n; S.g += o.g; S.od += o.od.size; o.nm.forEach((v, i) => { S.nm[i] += v; S.gm[i] += o.gm[i]; }); });
+  const multi = MS.length > 1, mL = m => `T${+m.slice(5)}/${m.slice(2, 4)}`, rs = '<th rowspan="2">', pair = c => `<th class="kn${c}">SL hàng mới</th><th class="kg${c}">SL hàng RGB</th>`;
+  const head = `<thead><tr>${hideN ? '' : rs + 'Tên NPP</th>'}${hideS ? '' : rs + 'Tên SS</th>'}${rs}Mã Route</th>${rs}Nhân viên</th>${rs}Mã KH</th>${rs}Tên KH</th>${rs}Thứ</th>${rs}Loại hình</th>${MS.map(m => `<th colspan="2">${mL(m)}</th>`).join('')}${multi ? '<th colspan="2" class="cum">Cộng các tháng</th>' : ''}<th rowspan="2" class="kn">Số đơn<br>SP mới</th></tr><tr>${MS.map(() => pair('')).join('')}${multi ? pair(' cum') : ''}</tr></thead>`;
+  const mc = (nv, gv, b) => `<td class="c">${b ? '<b>' : ''}${klN(nv)}${b ? '</b>' : ''}</td><td class="c">${b ? '<b>' : ''}${klN(gv)}${b ? '</b>' : ''}</td>`;
   const body = F.slice(0, SPN_KN).map(o => { const r = R[o.ri], ci = CI[o.c] || [];
-    return `<tr>${hideN ? '' : `<td>${esc(r.npp || '')}</td>`}${hideS ? '' : `<td>${esc(shortSs(r.ss || ''))}</td>`}<td>${r.code}</td><td>${esc(r.dcr || '')}</td><td>${esc(CC[o.c] || '')}</td><td class="kh"><b>${esc(ci[0] || '')}</b></td><td class="c">${thuTxt(ci[4])}</td><td class="c">${esc(ci[2] || '')}</td><td class="c"><b>${klN(o.n)}</b></td><td class="c"><b>${klN(o.g)}</b></td><td class="c">${o.od.size || ''}</td></tr>`; }).join('');
+    return `<tr>${hideN ? '' : `<td>${esc(r.npp || '')}</td>`}${hideS ? '' : `<td>${esc(shortSs(r.ss || ''))}</td>`}<td>${r.code}</td><td>${esc(r.dcr || '')}</td><td>${esc(CC[o.c] || '')}</td><td class="kh"><b>${esc(ci[0] || '')}</b></td><td class="c">${thuTxt(ci[4])}</td><td class="c">${esc(ci[2] || '')}</td>${MS.map((m, i) => mc(o.nm[i], o.gm[i], !multi)).join('')}${multi ? mc(o.n, o.g, true) : ''}<td class="c">${o.od.size || ''}</td></tr>`; }).join('');
   const nc = 6 - (hideN ? 1 : 0) - (hideS ? 1 : 0);
-  $('spnKTable').innerHTML = F.length ? `${head}<tbody>${body}</tbody><tfoot><tr class="tot"><td colspan="${nc + 2}"><b>Tổng (${fmt(F.length)} KH)</b></td><td class="c"><b>${klN(S.n)}</b></td><td class="c"><b>${klN(S.g)}</b></td><td class="c"><b>${S.od ? fmt(S.od) : ''}</b></td></tr></tfoot>` : '<tbody><tr><td>Không có KH nào theo lựa chọn.</td></tr></tbody>';
+  $('spnKTable').innerHTML = F.length ? `${head}<tbody>${body}</tbody><tfoot><tr class="tot"><td colspan="${nc + 2}"><b>Tổng (${fmt(F.length)} KH)</b></td>${MS.map((m, i) => mc(S.nm[i], S.gm[i], true)).join('')}${multi ? mc(S.n, S.g, true) : ''}<td class="c"><b>${S.od ? fmt(S.od) : ''}</b></td></tr></tfoot>` : '<tbody><tr><td>Không có KH nào theo lựa chọn.</td></tr></tbody>';
   $('spnKMore').innerHTML = F.length > SPN_KN ? `<button type="button" class="xbtn" id="spnKMoreB">Xem thêm (${fmt(F.length - SPN_KN)} KH)</button>` : '';
 }
 const spnKRe = () => { if (SPN_KA) try { spnKList(...SPN_KA); } catch(er){ console.warn('spnK', er); } };
