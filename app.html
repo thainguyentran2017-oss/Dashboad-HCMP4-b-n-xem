@@ -5595,6 +5595,7 @@ function spnMColl(m, g0){
     let o = M.get(ri); if (!o) M.set(ri, o = {n: 0, g: 0, ns: new Set(), gs: new Set(), cq: new Map()}); if (nw){ o.n += q; o.cq.set(c, (o.cq.get(c) || 0) + q); if (q > 0) o.ns.add(c); } else { o.g += q; if (q > 0) o.gs.add(c); } }
   SPN_MC.set(key, M); return M;
 }
+const SPN_BASE = '2026-07'; /* tháng gốc lấy nhóm KH mua RGB CSD */
 let SPN_MT = 0; const SPN_MS = new Set(); /* tháng đang tích, trống = tất cả */ const SPN_CSD = new Set(['PEPSI', '7UP', 'MIRINDA']);
 // KH chuyển từ RGB CSD: đã mua RGB CSD ở các tháng trước (từ T1/2025) và trong tháng m không còn mua RGB CSD
 const SPN_RC = new Map(), SPN_CV = new Map(); let SPN_TRY = 0, SPN_XL = false;
@@ -5610,10 +5611,12 @@ function spnConv(m){
 function spnMRender(X){
   const box = $('spnMBox'); if (!SPN_G || !spnIs300(SPN_G)){ box.hidden = true; return; } box.hidden = false;
   const y = CUR_M.slice(0, 4), MA = Array.from({length: +CUR_M.slice(5)}, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`), MS = SPN_MS.size ? MA.filter(m => SPN_MS.has(m)) : MA, C = MS.map(m => spnMColl(m, SPN_G));
-  const V = MS.map(spnConv); clearTimeout(SPN_MT); const wait = (C.some(c => !c) || V.some(v => !v.full)) && SPN_TRY++ < 60; if (wait) SPN_MT = setTimeout(() => { if (SPN_G) try { spnMRender(brCtx()); } catch(er){} }, 1500);
+  // Nhóm KH gốc: KH mua RGB CSD trong tháng gốc (T7); các tháng sau tháng gốc đếm trong nhóm này bao nhiêu KH mua 300ml và SL 300ml của họ
+  const BM = SPN_BASE, CB = spnMColl(BM, SPN_G); clearTimeout(SPN_MT); const wait = (C.some(c => !c) || !CB) && SPN_TRY++ < 60; if (wait) SPN_MT = setTimeout(() => { if (SPN_G) try { spnMRender(brCtx()); } catch(er){} }, 1500);
   // chưa lọc SS / DCR / nhóm: gồm cả tuyến cũ của cùng NPP (NPP đổi tên) để đủ SL các tháng trước
   const wide = !$('bDcr').value && !$('bGrp').value && !SSSEL.b.size, NP = new Set([...X.RS].map(i => R[i].npp)), inM = ri => X.RS.has(ri) || (wide && R[ri] && NP.has(R[ri].npp));
   const ris = new Set(); C.forEach(c => c && c.forEach((o, ri) => { if (inM(ri)) ris.add(ri); }));
+  const COH = new Set(); if (CB) CB.forEach((o, ri) => { if (inM(ri)) o.gs.forEach(x => COH.add(x)); }); const V = MS.map(m => m > BM ? COH : new Set());
   const lv = SPN_BY.s, G = spnGrps(ris, lv), nm = ((DATA.spn.new || []).find(x => x[0] === SPN_G) || [0, SPN_G])[1];
   const agg = (set, Is) => { let n = 0, g = 0, vq = 0; const ns = new Set(), gs = new Set(), vs = new Set(); for (const i of Is) if (C[i]) for (const ri of set){ const o = C[i].get(ri); if (!o) continue; n += o.n; g += o.g; o.cq.forEach((q, x) => { if (V[i].has(x)){ vq += q; if (o.ns.has(x)) vs.add(x); } }); o.ns.forEach(x => ns.add(x)); o.gs.forEach(x => gs.add(x)); } return {n, g, vq, vc: vs.size, nc: ns.size, gc: gs.size}; };
   const f = v => Math.round(v) ? fmt(Math.round(v)) : '';
@@ -5626,7 +5629,7 @@ function spnMRender(X){
   $('spnMTable').classList.toggle('few', MS.length <= 6);
   $('spnMN').textContent = `${SPN_MS.size ? MS.map(m => 'T' + +m.slice(5)).join(', ') : 'T1–T' + MS.length}/${y} · SL (thùng) và Bao phủ (số KH mua)${wait ? ' · đang tải các tháng trước…' : ''}`;
   $('spnMBy').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.by === lv));
-  $('spnMTable').innerHTML = G.length ? `<caption>Chỉ tính hàng RGB CSD · <i>Số màu cam bên trái</i> = KH trước đó mua RGB CSD nay đã chuyển sang 300ml (SL và số KH)</caption><thead><tr><th rowspan="2">${hd}</th><th rowspan="2">Chỉ số</th>${MS.map(m => `<th colspan="${SPN_XL ? 3 : 2}" class="ml">T${+m.slice(5)}</th>`).join('')}<th colspan="${SPN_XL ? 3 : 2}" class="ml cum">Cộng</th></tr><tr>${MS.concat(0).map(() => (SPN_XL ? '<th class="kn ml">Chuyển từ RGB</th><th class="kn">300ml</th>' : '<th class="kn ml">300ml</th>') + '<th class="kg">RGB</th>').join('')}</tr></thead><tbody>${G.map(o => row(lab(o), o.ris, '')).join('')}${row('Tổng', ris, ' tot')}</tbody>` : '<tbody><tr><td>Không có dữ liệu theo lựa chọn.</td></tr></tbody>';
+  $('spnMTable').innerHTML = G.length ? `<caption>Chỉ tính hàng RGB CSD · <i>Số màu cam bên trái</i> = trong <b>${fmt(COH.size)} KH</b> mua RGB CSD tháng ${+BM.slice(5)}/${BM.slice(0, 4)}: số KH đã mua 300ml (dòng Bao phủ) và SL 300ml của các KH đó (dòng SL) ở từng tháng sau T${+BM.slice(5)}; cột Cộng = số KH khác nhau đã mua 300ml và tổng SL từ T${+BM.slice(5) + 1}</caption><thead><tr><th rowspan="2">${hd}</th><th rowspan="2">Chỉ số</th>${MS.map(m => `<th colspan="${SPN_XL ? 3 : 2}" class="ml">T${+m.slice(5)}</th>`).join('')}<th colspan="${SPN_XL ? 3 : 2}" class="ml cum">Cộng</th></tr><tr>${MS.concat(0).map(() => (SPN_XL ? `<th class="kn ml">KH RGB T${+BM.slice(5)} mua 300ml</th><th class="kn">300ml</th>` : '<th class="kn ml">300ml</th>') + '<th class="kg">RGB</th>').join('')}</tr></thead><tbody>${G.map(o => row(lab(o), o.ris, '')).join('')}${row('Tổng', ris, ' tot')}</tbody>` : '<tbody><tr><td>Không có dữ liệu theo lựa chọn.</td></tr></tbody>';
 }
 $('spnMBy').addEventListener('click', e => { const b = e.target.closest('button[data-by]'); if (!b) return; SPN_BY.s = b.dataset.by; spnMRender(brCtx()); });
 $('spnMSel').addEventListener('click', e => { const b = e.target.closest('button[data-mm]'); if (!b) return; const m = b.dataset.mm; if (!m) SPN_MS.clear(); else if (SPN_MS.has(m)) SPN_MS.delete(m); else SPN_MS.add(m); spnMRender(brCtx()); });
