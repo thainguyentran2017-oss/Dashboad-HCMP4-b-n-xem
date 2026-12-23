@@ -1470,6 +1470,12 @@ h1{font-size:20px!important}
       <div class="seg spnrf" role="group" aria-label="Lọc tuyến" id="spnR" hidden></div>
       <div class="sub" id="spnNote"></div>
       <div class="tw"><table class="rtab vdet yyt spnt" id="spnTable"></table></div>
+      <div class="vipm" id="spnKBox" hidden><style>#spnKBox .spnk td.c{text-align:center}#spnKBox .spnk td.c,#spnKBox .spnk td.c b{font-size:15px}#spnKBox .spnk th.kn{background:#dcfce7}#spnKBox .spnk th.kg{background:#fef3c7}#spnKBox .spnk tr.tot td{background:#e0e7ff;font-weight:800}</style>
+        <div class="ph"><h3 id="hSpnK">Danh sách KH</h3><span class="sub" id="spnKN"></span><div class="exp"><button type="button" class="xbtn" id="spnKXls">Tải Excel</button><span id="spnKMsg" class="sub"></span></div></div>
+        <div class="sothu klbar" role="group" aria-label="Lọc KH" id="spnKF"></div>
+        <div class="tw"><table class="rtab vdet clist spnk" id="spnKTable"></table></div>
+        <div id="spnKMore"></div>
+      </div>
     </section>
     <section class="panel" aria-labelledby="hBrC" hidden>
       <div class="ph"><h2 id="hBrC">Phân tích theo ngành hàng</h2></div>
@@ -5516,7 +5522,7 @@ function spnRender(X){
       rows.map((o, i) => `<tr><td class="c">${i + 1}</td><td>${esc(BRN[o.b] || '')}</td><td class="lbl spng" data-g="${esc(o.g)}" title="Bấm để xem từng ngày theo tuyến"><b>${esc(o.n)}</b></td><td class="num inv">${ivOn ? f0(o.iv) : ''}</td>${o.v.map(x => cell(x)).join('')}${multi ? cell(o.t, ' cum') : ''}</tr>`).join('') +
       `<tr class="tot"><td colspan="3" class="lbl"><b>Tổng ${rows.length} SP</b></td><td class="num inv"><b>${ivOn ? f0(TI) : ''}</b></td>${TQ.map(q => `<td></td><td class="num"><b>${f0(q)}</b></td>`).join('')}${multi ? `<td class="cum"></td><td class="num cum"><b>${f0(TQ.reduce((a, b) => a + b, 0))}</b></td>` : ''}</tr></tbody>`;
     if (!rows.length) T.innerHTML = '<tbody><tr><td>Không có SP mới bán ra trong thời gian đã chọn.</td></tr></tbody>';
-    return;
+    $('spnKBox').hidden = true; return;
   }
   // SP đã chọn: các tuyến trong bộ lọc có bán × từng ngày của các tháng đã chọn
   const G = C.map(c => c.get(SPN_G) || {r: new Map(), d: new Map()}), rset = new Set();
@@ -5534,10 +5540,43 @@ function spnRender(X){
     show.map(ri => `<tr>${lab(ri)}${cols.map(x => cell(one(G[x.i].d.get(x.d), ri))).join('')}${cell(spnSum(G.map(o => o.r), r => r === ri), ' cum')}</tr>`).join('') +
     `<tr class="tot"><td colspan="4" class="lbl"><b>Tổng${SPN_RS.size ? ' tuyến đã chọn' : ''}</b></td>${cols.map(x => cell(spnSum([G[x.i].d.get(x.d)], keep), ' b')).join('')}${cell(spnSum(G.map(o => o.r), keep), ' cum')}</tr></tbody>`;
   if (!show.length) T.innerHTML = '<tbody><tr><td>Không có tuyến nào bán SP này trong thời gian đã chọn.</td></tr></tbody>';
+  try { spnKList(X, MS, sel.ds, ri => inF(ri) && (!SPN_RS.size || SPN_RS.has(ri)), name(SPN_G), selLab); } catch(er){ console.warn('spnK', er); }
 }
+// Danh sách KH của SP mới đang chọn: SL hàng mới (SP đang chọn) và SL hàng RGB (chai thủy tinh) của từng KH, tuyến = tuyến KH lấy nhiều nhất
+const SPN_K2 = (() => { const N = {"Sting Vàng Pro chai nhựa 330x24 Khay lốc 6":"sting vàng pro|Chai nhựa|330","Sting Vàng Pro Chai nhựa 330x24 Lốc 6 Tray - Khuyến mãi":"sting vàng pro|Chai nhựa|330","Nước tăng lực BOSS Coffee chai nhựa 325x24 Lốc 6":"boss coffee|Chai nhựa|325","Pepsi Chai nhựa 300x24 Lốc 6 Tray":"pepsi|Chai nhựa|300","Pepsi Chai nhựa 300x24 Lốc 6 Tray Màng film màu":"pepsi|Chai nhựa|300","Pepsi Hương Vị Phúc Bồn Tử Lon 320x24 TRAY 6P":"pepsi phúc bồn tử|Lon|320","Pepsi Hương Vị Phúc Bồn Tử Lon 320x24 Lốc 6 - TẾT":"pepsi phúc bồn tử|Lon|320","TEA+ Trà Ô Long Xanh Chai Nhựa 450x24 Tết Lốc 6":"tea+ ô long tết|Chai nhựa|450","Tea+ Trà Ô Long Chai nhựa 450x24 Tết Lốc 6 Khuyến Mãi":"tea+ ô long tết|Chai nhựa|450","TEA+ Trà Ô Long Đào Nhiệt Đới Chai Nhựa 450x24 Lốc 6 Tết":"tea+ ô long tết|Chai nhựa|450","Tea+ Trà Ô Long chanh Chai nhựa 450x24 Tết Lốc 6":"tea+ ô long tết|Chai nhựa|450","Tea+ Trà Ô Long Tết Chai nhựa 450x24 Tết L6":"tea+ ô long tết|Chai nhựa|450","Pepsi Lon 235x24 Lốc 6":"pepsi|Lon|235","Pepsi Lon 235x24 Lốc 6 Tết":"pepsi|Lon|235","Tea+ Trà Ô Long Chanh Yuzu Chai nhựa 450x24":"tea+ ô long chanh yuzu|Chai nhựa|450","Sting Vàng Pro lon 320x24 Khay lốc 6":"sting vàng pro|Lon|320","Sting Vàng Pro lon 320x28 Khay":"sting vàng pro|Lon|320","Sting Vàng Pro lon 320x24 Khay lốc 6 Bao bì khuyến mãi":"sting vàng pro|Lon|320","Sting Vàng Pro lon 320x28 Khay Bao bì khuyến mãi":"sting vàng pro|Lon|320","7up Chai nhựa 300x24 Lốc 6 Tray":"7up|Chai nhựa|300","7up Chai nhựa 300x24 Lốc 6 Mới":"7up|Chai nhựa|300","7up Chai nhựa 300x24 Tray Lốc 6 - Nắp khuyến mãi":"7up|Chai nhựa|300","Mirinda Cam Chai nhựa 300x24 Lốc 6 Tray":"mirinda cam|Chai nhựa|300","Revive Chai nhựa 1000x12 Tray Lốc 6":"revive|Chai nhựa|1000","Mirinda Xá xị Chai nhựa 300x24 Lốc 6":"mirinda xá xị|Chai nhựa|300","Tea+ Trà Ô Long Chanh Yuzu Chai nhựa 1000x12":"tea+ ô long chanh yuzu|Chai nhựa|1000","Tea+ Trà Chanh Yuzu Tết Chai nhựa 450x24":"tea+ chanh yuzu tết|Chai nhựa|450"}, M = new Map(); (DATA.skuNames || []).forEach((n, k) => { const g = N[n] || (SPN_K.get(k)); if (g != null) M.set(k, g); }); return M; })();
+const SPN_KF = {n: true, g: false}; let SPN_KN = 300, SPN_KA = null;
+function spnKList(X, MS, ds, keep, nm, selLab){
+  const box = $('spnKBox'); box.hidden = false; SPN_KA = [X, MS, ds, keep, nm, selLab];
+  const M = new Map(), miss = [];
+  for (const m of MS){ const src = m === CUR_M ? CUR.skuEv : (PREV[m] || {}).skuEv; if (!src){ miss.push(m); continue; }
+    for (const [c, ri, di, k, q] of src){ if (!q || (ds && !ds.has(di + 1)) || !keep(ri)) continue;
+      const nw = SPN_K2.get(k) === SPN_G, rgb = (SKB[k] || [])[1] === 'RGB'; if (!nw && !rgb) continue;
+      let o = M.get(c); if (!o) M.set(c, o = {c, rq: new Map(), n: 0, g: 0, od: new Set()});
+      o.rq.set(ri, (o.rq.get(ri) || 0) + q); if (nw){ o.n += q; if (q > 0) o.od.add(m + ':' + di); } else o.g += q; } }
+  const L = []; M.forEach(o => { let ri = -1, b = -Infinity; o.rq.forEach((v, r) => { if (v > b){ b = v; ri = r; } }); o.ri = ri; if (R[ri]) L.push(o); });
+  const cN = L.filter(o => o.n > 0).length, cG = L.filter(o => o.g > 0).length, cB = L.filter(o => o.n > 0 && o.g > 0).length;
+  const F = L.filter(o => (!SPN_KF.n || o.n > 0) && (!SPN_KF.g || o.g > 0));
+  F.sort((a, b) => (R[a.ri].npp || '').localeCompare(R[b.ri].npp || '', 'vi') || shortSs(R[a.ri].ss || '').localeCompare(shortSs(R[b.ri].ss || ''), 'vi') || R[a.ri].code.localeCompare(R[b.ri].code) || b.n - a.n || b.g - a.g);
+  const btn = (k, on, t, n) => `<button type="button" data-kf="${k}" aria-pressed="${on}">${t} <small>${fmt(n)}</small></button>`;
+  $('spnKF').innerHTML = `<span class="lab">Lọc KH:</span>${btn('n', SPN_KF.n, '☑ Có mua SP mới', cN)}${btn('g', SPN_KF.g, '☑ Có mua hàng RGB', cG)}<span class="sub">Mua cả hai: ${fmt(cB)} KH</span>`;
+  $('hSpnK').textContent = 'Danh sách KH · ' + nm;
+  $('spnKN').textContent = `${selLab} · ${fmt(F.length)} KH${SPN_KF.n && SPN_KF.g ? ' mua cả SP mới và hàng RGB' : SPN_KF.n ? ' có mua SP mới' : SPN_KF.g ? ' có mua hàng RGB' : ' mua SP mới hoặc hàng RGB'}${SPN_RS.size ? ' · tuyến đã chọn' : ''}${miss.length ? ` · chưa có dữ liệu chi tiết KH tháng ${miss.map(m => +m.slice(5) + '/' + m.slice(2, 4)).join(', ')}` : ''}`;
+  const hideN = !!$('nNpp').value || SSSEL.n.size > 0 || !!$('nDcr').value, hideS = SSSEL.n.size > 0 || !!$('nDcr').value;
+  const S = {n: 0, g: 0, od: 0}; F.forEach(o => { S.n += o.n; S.g += o.g; S.od += o.od.size; });
+  const head = `<thead><tr>${hideN ? '' : '<th>Tên NPP</th>'}${hideS ? '' : '<th>Tên SS</th>'}<th>Mã Route</th><th>Nhân viên</th><th>Mã KH</th><th>Tên KH</th><th>Thứ</th><th>Loại hình</th><th class="kn">SL hàng mới<br><small>${esc(nm)}</small></th><th class="kg">SL hàng RGB<br><small>chai thủy tinh</small></th><th class="kn">Số đơn<br>SP mới</th></tr></thead>`;
+  const body = F.slice(0, SPN_KN).map(o => { const r = R[o.ri], ci = CI[o.c] || [];
+    return `<tr>${hideN ? '' : `<td>${esc(r.npp || '')}</td>`}${hideS ? '' : `<td>${esc(shortSs(r.ss || ''))}</td>`}<td>${r.code}</td><td>${esc(r.dcr || '')}</td><td>${esc(CC[o.c] || '')}</td><td class="kh"><b>${esc(ci[0] || '')}</b></td><td class="c">${thuTxt(ci[4])}</td><td class="c">${esc(ci[2] || '')}</td><td class="c"><b>${klN(o.n)}</b></td><td class="c"><b>${klN(o.g)}</b></td><td class="c">${o.od.size || ''}</td></tr>`; }).join('');
+  const nc = 6 - (hideN ? 1 : 0) - (hideS ? 1 : 0);
+  $('spnKTable').innerHTML = F.length ? `${head}<tbody>${body}</tbody><tfoot><tr class="tot"><td colspan="${nc + 2}"><b>Tổng (${fmt(F.length)} KH)</b></td><td class="c"><b>${klN(S.n)}</b></td><td class="c"><b>${klN(S.g)}</b></td><td class="c"><b>${S.od ? fmt(S.od) : ''}</b></td></tr></tfoot>` : '<tbody><tr><td>Không có KH nào theo lựa chọn.</td></tr></tbody>';
+  $('spnKMore').innerHTML = F.length > SPN_KN ? `<button type="button" class="xbtn" id="spnKMoreB">Xem thêm (${fmt(F.length - SPN_KN)} KH)</button>` : '';
+}
+const spnKRe = () => { if (SPN_KA) try { spnKList(...SPN_KA); } catch(er){ console.warn('spnK', er); } };
+$('spnKF').addEventListener('click', e => { const b = e.target.closest('button[data-kf]'); if (!b) return; SPN_KF[b.dataset.kf] = !SPN_KF[b.dataset.kf]; SPN_KN = 300; spnKRe(); });
+$('spnKMore').addEventListener('click', e => { if (!e.target.closest('#spnKMoreB')) return; SPN_KN += 500; spnKRe(); });
+$('spnKXls').addEventListener('click', async () => { if (!SPN_KA) return; const n = SPN_KN; SPN_KN = 1e9; spnKRe(); try { await tableXls($('spnKTable'), 'TRACKING SP MỚI · ' + $('hSpnK').textContent.toUpperCase(), $('spnKN').textContent, `DS_KH_SP_moi_${(SPN_KA[4] || '').replace(/[^\p{L}\p{N}]+/gu, '_')}.xlsx`, $('spnKMsg')); } finally { SPN_KN = n; spnKRe(); } });
 $('spnTable').addEventListener('click', e => { const td = e.target.closest('td.spng'); if (!td || SPN_G) return; SPN_G = td.dataset.g; SPN_RS.clear();
   try { spnRender(brCtx()); } catch(er){ console.warn('spn', er); } $('hSpn').scrollIntoView({block: 'nearest'}); });
-$('spnBack').addEventListener('click', () => { SPN_G = null; try { spnRender(brCtx()); } catch(er){} });
+$('spnBack').addEventListener('click', () => { SPN_G = null; SPN_KN = 300; $('spnKBox').hidden = true; try { spnRender(brCtx()); } catch(er){} });
 $('spnR').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; const r = b.dataset.r; if (r === '') SPN_RS.clear(); else { const x = +r; SPN_RS.has(x) ? SPN_RS.delete(x) : SPN_RS.add(x); } try { spnRender(brCtx()); } catch(er){} });
 function renderBrand(){
   if (typeof yyRender === 'function') try { yyRender(); } catch(e){ console.warn('yy', e); }
