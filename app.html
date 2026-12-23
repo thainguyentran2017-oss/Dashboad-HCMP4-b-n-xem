@@ -964,6 +964,17 @@ h1{font-size:20px!important}
         <div class="tw" id="cxTw"></div>
         <div id="cxDet" hidden><div class="tbar"><button type="button" class="xbtn vdback" id="cxBack">← Trở lại</button><b id="cxDT"></b><span class="sub" id="cxDN"></span></div><div class="tw" id="cxDTw"></div></div>
       </div>
+      <div class="vipm" id="lwSec">
+        <style>:is(#lwSec,#lwLs) .lwt{border-collapse:collapse;width:100%}:is(#lwSec,#lwLs) .lwt th{background:#eef3fb!important;color:#0f172a!important;font-weight:800;border:1px solid #9fb3d1!important;text-align:center!important;padding:5px 5px;white-space:normal;line-height:1.25}:is(#lwSec,#lwLs) .lwt th.lwa{background:#fecdd3!important}:is(#lwSec,#lwLs) .lwt th.lwb{background:#dbeafe!important}:is(#lwSec,#lwLs) .lwt th.lwc{background:#fde68a!important}:is(#lwSec,#lwLs) .lwt th.lwd{background:#dcfce7!important}:is(#lwSec,#lwLs) .lwt td{border:1px solid #c7d3e6!important;padding:4px 5px;color:#0f172a}:is(#lwSec,#lwLs) .lwt td.c{text-align:center}:is(#lwSec,#lwLs) .lwt td.l{text-align:left}:is(#lwSec,#lwLs) .lwt td.lwn{color:#b91c1c;font-weight:800}:is(#lwSec,#lwLs) .lwt td.lwo{color:#15803d;font-weight:800}#lwSec .lwt td[data-lw]{cursor:pointer;text-decoration:underline;color:#1d4ed8;font-weight:800}#lwSec .lwt tr.lws td{background:#e0e7ff!important;font-weight:800}#lwSec .lwt tr.lwT td{background:#c7d2fe!important;font-weight:800}#lwLs .lwbar{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}#lwLs .lwbar .gsel{align-items:center}#lwLs .lwbar .lab{font-weight:700;color:#0f172a;font-size:13px}#lwLs .lwbar small{font-weight:600}@media (max-width:760px){#lwLs .lwt td.l{min-width:92px}#lwLs .lwt :is(td,th).kh{min-width:120px;position:sticky!important;left:0;z-index:3}#lwLs .lwt td.kh{background:#fff!important}#lwSec .lwt :is(td,th):first-child{min-width:110px}#lwSec .lwt tr>:first-child:is(td,th[rowspan]){position:sticky!important;left:0;z-index:3}#lwSec .lwt tbody tr:not(.lws)>td:first-child{background:#fff!important}}</style>
+        <div class="ph"><h3 id="hLw">Tracking KH dưới 3 thùng liên tục nhiều tháng</h3><span class="sub" id="lwN"></span></div>
+        <div class="tbar"><div class="seg" role="group" aria-label="Xem theo" id="lwBy"><button type="button" data-by="npp" aria-pressed="true">Theo NPP</button><button type="button" data-by="ss" aria-pressed="false">Theo SS</button><button type="button" data-by="route" aria-pressed="false">Theo tuyến</button></div></div>
+        <div class="tw" id="lwTw"></div>
+      </div>
+      <div class="vipm" id="lwLs">
+        <div class="ph"><h3 id="hLwL">Danh sách KH dưới 3 thùng liên tục nhiều tháng</h3><span class="sub" id="lwLN"></span><div class="exp"><button type="button" class="xbtn" id="lwXls">Tải Excel</button><span class="sub" id="lwMsg"></span></div></div>
+        <div class="lwbar"><button type="button" class="xbtn vdback" id="lwBack" hidden>← Trở lại</button><div class="gsel" id="lwStk" role="group" aria-label="Số tháng liên tục dưới 3 thùng"></div><div class="gsel" id="lwCur" role="group" aria-label="Kết quả tháng này"></div><div class="gsel" id="lwGrp" role="group" aria-label="Có mua hàng hay không"></div><div class="ddf thuf" id="lwLThuP"></div></div>
+        <div class="tw" id="lwLTw"></div>
+      </div>
     </section>
     
     <section class="panel" id="klSec" aria-labelledby="hKl">
@@ -3463,6 +3474,7 @@ function renderNpp(){
   try { renderKh(X); } catch(e){ console.error(e); }
   renderKl(X);
   renderCx(X);
+  try { renderLw(X); } catch(e){ console.error(e); }
   $('nMainTw').hidden = $('nMainBar').hidden = !!N_MISS || !!N_AQ || !!N_SO;
 }
 // Actual (Admin nhận đơn) drill-down: nhóm (SS/NPP) → NV × từng ngày; tuyến → KH × tuần (ngày mua); ngày mua của KH → SKU, SL, đã thực giao chưa
@@ -3577,6 +3589,75 @@ function renderCx(X){
 $('cxBy').addEventListener('click', e => { const b = e.target.closest('button[data-by]'); if (!b || !CX_X) return; CX_BY = b.dataset.by; CX_DET = null; renderCx(CX_X); });
 $('cxTw').addEventListener('click', e => { const td = e.target.closest('[data-cx]'); if (!td || !CX_X) return; const v = td.dataset.cx, p = v.indexOf('|'); CX_DET = [+v.slice(0, p), v.slice(p + 1)]; renderCx(CX_X); scrollTo({top: $('cxSec').getBoundingClientRect().top + scrollY - 90}); });
 $('cxBack').addEventListener('click', () => { CX_DET = null; if (CX_X) renderCx(CX_X); });
+// KH dưới 3 thùng liên tục nhiều tháng: xét các tháng đã xong (tháng hiện tại chưa hết nên chỉ hiện để theo dõi), SL = tổng SL của KH trong tháng, tháng không mua tính là dưới 3 thùng.
+// KH mở mới chỉ tính từ tháng mở / tháng mua đầu tiên. LW_G: 'b' có mua nhưng < 3 thùng · 'z' không mua tháng nào trong chuỗi · '' tất cả
+const LW_MIN = 3, LW_W = 12, LW_STK = new Set(), LW_VC = new Map(), LW_KEYS = new Map();
+let LW_BY = 'npp', LW_KEY = null, LW_G = 'b', LW_C = '', LW_X = null, LW_NS = 300;
+const lwQ = v => v > 0.04 ? fmt(Math.round(v * 10) / 10) : '';
+const lwVol = m => LW_VC.get(m) || LW_VC.set(m, ctVol(m, 1, 31)).get(m);
+function lwRows(X){
+  const done = X.m !== CUR_M && X.b - X.a + 1 >= dim(X.m) ? 0 : 1, MS = []; // tháng cũ đã xong thì tính cả tháng đang chọn
+  for (let k = done; k < done + LW_W; k++){ const m = mShift(X.m, k); if (!PREV[m]) break; MS.push(m); }
+  const VS = MS.map(lwVol), VM = ctVol(X.m, X.d1, X.d2), CO = DATA.custOpen || {}, L = [], base = CUR_M.slice(0, 4) + '-01';
+  for (const r of X.routes) for (const c of r.kh || []){
+    const q = VS.map(V => (V.get(c) || {}).L || 0); let st = CO[c] ? String(CO[c]).slice(0, 7) : base;
+    for (let i = q.length - 1; i >= 0; i--) if (q[i] > 0){ if (MS[i] < st) st = MS[i]; break; }
+    let n = 0, sum = 0; while (n < q.length && q[n] < LW_MIN - 1e-6 && MS[n] >= st){ sum += q[n]; n++; }
+    if (n >= 2) L.push({r, c, n, avg: sum / n, buy: sum > 0.04, m: (VM.get(c) || {}).L || 0}); }
+  return {L, MS, done}; }
+const lwS = n => n >= 6 ? 6 : n, lwOkM = o => o.m >= LW_MIN - 1e-6;
+const lwPass = (o, x) => (x === 'g' || !LW_G || (LW_G === 'b') === o.buy) && (x === 's' || !LW_STK.size || LW_STK.has(lwS(o.n))) && (x === 'c' || !LW_C || (LW_C === 'y') === lwOkM(o));
+function lwTable(X, L){
+  LW_KEYS.clear(); const by = LW_BY, B = new Map(); for (const o of L) if (!LW_G || (LW_G === 'b') === o.buy) (B.get(o.r.code) || B.set(o.r.code, []).get(o.r.code)).push(o);
+  const cells = (rs, key) => { LW_KEYS.set(key, rs); const A = rs.flatMap(r => B.get(r.code) || []), hh = rs.reduce((s, r) => s + (r.kh || []).length, 0), y = A.filter(lwOkM).length;
+    const cl = (n, k) => `<td class="c"${n ? ` data-lw="${k}|${esc(key)}" title="Bấm để xem danh sách KH"` : ''}>${n ? fmt(n) : ''}</td>`;
+    return `<td class="c">${fmt(hh)}</td>${cl(A.length, 0)}<td class="c"><b>${A.length ? pctTxt(A.length / hh) : ''}</b></td>${[2, 3, 4, 5, 6].map(k => cl(A.filter(o => lwS(o.n) === k).length, k)).join('')}<td class="c lwo">${y ? fmt(y) : ''}</td><td class="c lwn">${A.length - y ? fmt(A.length - y) : ''}</td>`; };
+  const RT = X.routes.filter(r => (r.kh || []).length).sort((a, b) => (a.npp || '').localeCompare(b.npp || '', 'vi') || shortSs(a.ss || '').localeCompare(shortSs(b.ss || ''), 'vi') || a.code.localeCompare(b.code));
+  const nL = by === 'npp' ? 1 : by === 'ss' ? 2 : 4, one = new Set(RT.map(r => r.npp)).size < 2, M = mShort(X.m);
+  let h = `<table class="rtab lwt" id="lwTable"><thead><tr><th rowspan="2">Tên NPP</th>${nL > 1 ? '<th rowspan="2">Tên SS</th>' : ''}${nL > 2 ? '<th rowspan="2">Mã Route</th><th rowspan="2">Tên DCR</th>' : ''}<th rowspan="2">ASO HH</th><th rowspan="2" class="lwa">Số KH<br>dưới 3 thùng</th><th rowspan="2" class="lwa">% ASO HH</th><th colspan="5" class="lwb">Số KH theo số tháng liên tục dưới 3 thùng</th><th colspan="2" class="lwd">${M} đến ${dLabel(DATES[X.b])}</th></tr><tr>${['2 tháng', '3 tháng', '4 tháng', '5 tháng', '≥ 6 tháng'].map(t => `<th class="lwb">${t}</th>`).join('')}<th class="lwd">Đã ≥ 3 thùng</th><th class="lwd">Vẫn &lt; 3 thùng</th></tr></thead><tbody>`;
+  if (by === 'route') for (const np of new Set(RT.map(r => r.npp))){ const A = RT.filter(r => r.npp === np);
+    for (const r of A) h += `<tr><td class="l">${esc(np)}</td><td class="l">${esc(shortSs(r.ss || ''))}</td><td class="c">${r.code}</td><td class="l"><b>${esc(r.dcr || '')}</b></td>${cells([r], 'r:' + r.code)}</tr>`;
+    if (!one) h += `<tr class="lws"><td class="l" colspan="4">Tổng ${esc(np)}</td>${cells(A, 'n:' + np)}</tr>`; }
+  else { const G = new Map(); for (const r of RT){ const k = by === 'npp' ? r.npp : r.npp + '\u0001' + r.ss; (G.get(k) || G.set(k, []).get(k)).push(r); }
+    for (const [k, rs] of G){ const [np, ss] = k.split('\u0001'); h += `<tr><td class="l"><b>${esc(np)}</b></td>${by === 'ss' ? `<td class="l"><b>${esc(shortSs(ss || ''))}</b></td>` : ''}${cells(rs, 'g:' + k)}</tr>`; } }
+  return h + `</tbody><tfoot><tr class="lwT"><td class="l" colspan="${nL}">Tổng cộng</td>${cells(RT, 'all')}</tr></tfoot></table>`; }
+function renderLw(X){
+  if (!$('lwTw')) return; LW_X = X; $('lwSec').hidden = $('lwLs').hidden = !!N_MISS || !!N_AQ || !!N_SO; if ($('lwSec').hidden) return;
+  const {L, MS, done} = lwRows(X), M = mShort(X.m), last = MS[0] ? `${mShort(MS[0])}/${MS[0].slice(2, 4)}` : '';
+  $('lwBy').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.by === LW_BY));
+  $('lwN').textContent = MS.length ? `Từ 2 tháng liên tục trở lên, tính đến hết ${last}` : ''; $('lwTw').innerHTML = MS.length < 2 ? '<div class="sub">Chưa đủ tháng trước để so</div>' : lwTable(X, L);
+  if (LW_KEY && !LW_KEYS.has(LW_KEY)) LW_KEY = null;
+  const S = LW_KEY ? new Set(LW_KEYS.get(LW_KEY).map(r => r.code)) : null, A = L.filter(o => (!S || S.has(o.r.code)) && thuHit('lw', (CI[o.c] || [])[4])), cnt = (x, f) => A.filter(o => lwPass(o, x) && f(o)).length;
+  const bt = (k, on, t, n) => `<button type="button" data-k="${k}" aria-pressed="${on}">${t}${n != null ? ` <small>(${fmt(n)})</small>` : ''}</button>`;
+  $('lwStk').innerHTML = '<span class="lab">Liên tục:</span>' + bt('', !LW_STK.size, 'Tất cả', cnt('s', () => true)) + [2, 3, 4, 5, 6].map(k => bt(k, LW_STK.has(k), (k === 6 ? '≥ 6' : k) + ' tháng', cnt('s', o => lwS(o.n) === k))).join('');
+  $('lwCur').hidden = !done; if (!done) LW_C = ''; // tháng đã xong: đã tính trong chuỗi
+  $('lwCur').innerHTML = `<span class="lab">${M} đến nay:</span>` + bt('', !LW_C, 'Tất cả') + bt('n', LW_C === 'n', 'Vẫn &lt; 3 thùng', cnt('c', o => !lwOkM(o))) + bt('y', LW_C === 'y', 'Đã ≥ 3 thùng', cnt('c', lwOkM));
+  $('lwGrp').innerHTML = '<span class="lab">Nhóm KH:</span>' + bt('b', LW_G === 'b', 'Có mua, dưới 3 thùng', cnt('g', o => o.buy)) + bt('z', LW_G === 'z', 'Không mua hàng', cnt('g', o => !o.buy)) + bt('', !LW_G, 'Tất cả', A.length && cnt('g', () => true));
+  const fS = SSSEL.n.size > 0 || !!$('nDcr').value, kT = !LW_KEY || LW_KEY === 'all' ? '' : LW_KEY[0] === 'g' ? LW_BY : LW_KEY[0] === 'n' ? 'npp' : 'route';
+  const hNp = fS || !!$('nNpp').value || !!kT, hS = fS || kT === 'ss' || kT === 'route';
+  const t0 = c => { const a = String((CI[c] || [])[4] || '').split(',').filter(Boolean).map(x => x === '1' ? 8 : +x); return a.length ? Math.min(...a) : 99; };
+  const F = A.filter(o => lwPass(o)).sort((a, b) => (a.r.npp || '').localeCompare(b.r.npp || '', 'vi') || shortSs(a.r.ss || '').localeCompare(shortSs(b.r.ss || ''), 'vi') || a.r.code.localeCompare(b.r.code) || b.n - a.n || t0(a.c) - t0(b.c));
+  const lab = !LW_KEY || LW_KEY === 'all' ? '' : LW_KEY.startsWith('r:') ? `${LW_KEY.slice(2)} · ${LW_KEYS.get(LW_KEY)[0].dcr || ''} · ` : LW_KEY.slice(2).replace('\u0001', ' · ').replace(/SS - /, '') + ' · ';
+  $('lwBack').hidden = !LW_KEY; $('lwLN').textContent = `${lab}${fmt(F.length)} KH`;
+  const HM = [1, 2, 3, 4, 5, 6].map(k => mShift(X.m, k)).filter(m => PREV[m]), CT = new Map();
+  for (const r of ctMonthRows(X.m)){ const o = CT.get(r[0]) || CT.set(r[0], [0, 0, 0, 0]).get(r[0]); o[0] += (r[2] || 0) + (r[8] || 0); o[1] += r[3] || 0; o[2] += r[5] || 0; o[3] += r[4] || 0; }
+  const ctT = c => ['Tủ', 'CVS', 'AQF', 'Tea'].map((t, i) => { const n = (CT.get(c) || [])[i]; return n ? (n > 1 ? n + ' ' : '') + t : ''; }).filter(Boolean).join(', ');
+  const vc = v => `<td class="c${v >= LW_MIN - 1e-6 ? '' : ' lwn'}">${lwQ(v)}</td>`;
+  $('lwLTw').innerHTML = !F.length ? '<p class="sub">Không có KH theo lựa chọn.</p>' : `<table class="rtab clist lwt" id="lwLTable"><thead><tr><th rowspan="2">STT</th>${hNp ? '' : '<th rowspan="2">Tên NPP</th>'}${hS ? '' : '<th rowspan="2">Tên SS</th>'}<th rowspan="2">Mã Route</th><th rowspan="2">Mã KH</th><th rowspan="2" class="kh">Tên KH</th><th rowspan="2">Thứ</th><th rowspan="2">Loại hình</th><th rowspan="2">Seg</th><th rowspan="2">CCTB</th><th rowspan="2" class="lwa">Số tháng<br>liên tục<br>&lt; 3 thùng</th><th rowspan="2" class="lwa">BQ thùng/<br>tháng</th><th colspan="${HM.length + 1}" class="lwb">Sản lượng (thùng)</th><th rowspan="2" class="lwc">Cần thêm<br>để đạt<br>3 thùng</th></tr>` +
+    `<tr><th class="lwb">M<br><small>${M}</small></th>${HM.map((m, i) => `<th class="lwb">M-${i + 1}<br><small>${mShort(m)}</small></th>`).join('')}</tr></thead><tbody>` +
+    F.slice(0, LW_NS).map((o, i) => { const ci = CI[o.c] || [], r = o.r; return `<tr><td class="c">${i + 1}</td>${hNp ? '' : `<td class="l">${esc(r.npp || '')}</td>`}${hS ? '' : `<td class="l">${esc(shortSs(r.ss || ''))}</td>`}<td class="c">${r.code}</td><td class="c">${esc(CC[o.c] || '')}</td><td class="kh l"><b>${esc(ci[0] || '')}</b></td><td class="c">${thuTxt(ci[4])}</td><td class="c">${esc(ci[2] || '')}</td><td class="c">${esc(ci[3] || '')}</td><td class="c">${ctT(o.c)}</td><td class="c lwn">${o.n >= MS.length ? '≥ ' : ''}${o.n}</td><td class="c">${lwQ(o.avg)}</td><td class="c ${lwOkM(o) ? 'lwo' : 'lwn'}">${lwQ(o.m)}</td>${HM.map(m => vc((lwVol(m).get(o.c) || {}).L || 0)).join('')}<td class="c lwn">${lwOkM(o) ? '' : lwQ(LW_MIN - Math.max(0, o.m))}</td></tr>`; }).join('') + '</tbody></table>' +
+    (F.length > LW_NS ? `<button type="button" class="xbtn klmore" id="lwMore">Xem thêm ${fmt(Math.min(300, F.length - LW_NS))} KH (đang hiện ${fmt(LW_NS)}/${fmt(F.length)})</button>` : '');
+}
+{ const go = () => { LW_NS = 300; if (LW_X) renderLw(LW_X); };
+  $('lwBy').addEventListener('click', e => { const b = e.target.closest('button[data-by]'); if (!b) return; LW_BY = b.dataset.by; LW_KEY = null; go(); });
+  $('lwTw').addEventListener('click', e => { const td = e.target.closest('[data-lw]'); if (!td) return; const v = td.dataset.lw; LW_KEY = v.slice(2); LW_STK.clear(); if (+v[0]) LW_STK.add(+v[0]); LW_C = ''; go(); scrollTo({top: $('lwLs').getBoundingClientRect().top + scrollY - 90}); });
+  $('lwStk').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = +b.dataset.k; if (!k) LW_STK.clear(); else LW_STK.has(k) ? LW_STK.delete(k) : LW_STK.add(k); go(); });
+  $('lwCur').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ LW_C = b.dataset.k; go(); } });
+  $('lwGrp').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ LW_G = b.dataset.k; go(); } });
+  $('lwBack').addEventListener('click', () => { LW_KEY = null; LW_STK.clear(); go(); scrollTo({top: $('lwSec').getBoundingClientRect().top + scrollY - 90}); });
+  $('lwLTw').addEventListener('click', e => { if (e.target.closest('#lwMore')){ LW_NS += 300; renderLw(LW_X); } });
+  $('lwXls').addEventListener('click', async () => { if (!LW_X) return; const n = LW_NS; LW_NS = 1e9; renderLw(LW_X); try { await tableXls($('lwLTable'), 'DANH SÁCH KH DƯỚI 3 THÙNG LIÊN TỤC NHIỀU THÁNG', $('lwLN').textContent, `KH_duoi_3_thung_${DATES[LW_X.b]}.xlsx`, $('lwMsg')); } finally { LW_NS = n; renderLw(LW_X); } });
+  $('nReset').addEventListener('click', () => { LW_STK.clear(); LW_KEY = null; LW_G = 'b'; LW_C = ''; LW_NS = 300; const t = $('lwLThuP').querySelector('[data-clr]'); if (t && THU.lw.size) t.click(); }, true); }
 // DS KH lấy hàng Sellout: gom theo KH theo bộ lọc (NPP / SS / DCR / Nhóm), chọn nhiều tháng cùng lúc; tích KH → bảng tuần / ngày + sản phẩm đã lấy
 // lọc DS KH hàng Hót: 4 nút xổ xuống (Thứ, Chương trình, % hàng hot, % ngân sách sử dụng), mỗi nút tích chọn nhiều mục
 const KL_PG = new Set(), KL_NS = new Set();
@@ -9566,6 +9647,7 @@ window.addPrevMonths = () => {
 };
 
 thuInit('nM', () => { if (N_MISS) renderNpp(); });
+thuInit('lw', () => { LW_NS = 300; if (LW_X) renderLw(LW_X); });
 $('nMStk').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; const k = +b.dataset.k; if (!k) N_STK.clear(); else if (N_STK.has(k)) N_STK.delete(k); else N_STK.add(k); renderNpp(); });
 initView('n'); initView('s'); initView('d'); initView('k'); initView('b'); initView('c'); initView('a'); initView('t'); initView('l'); initView('r');
 
