@@ -6316,13 +6316,25 @@ function aiQr(m, upTo){
   const key = m + '|' + upTo; if (AIQ_CACHE.has(key)) return AIQ_CACHE.get(key);
   const A = AI[m], out = new Map(); if (A) for (const [c, , t, qr, , mask] of A.a){ const k = c + '|' + AI_TY[t]; (out.get(k) || out.set(k, []).get(k)).push({qr, n: aiCnt(aiWk(m, mask, upTo))}); }
   for (const v of out.values()) v.sort((a, b) => String(a.qr).localeCompare(String(b.qr)));
-  AIQ_CACHE.set(key, out); return out;
+  out.m = m; AIQ_CACHE.set(key, out); return out;
+}
+// Mã QR của CCTB chưa có trong báo cáo ảnh AI tháng m: lấy theo KH + loại CCTB từ tháng gần nhất (báo cáo AI, danh sách CCTB 3KPI); mã đang quét ở KH khác chỉ dùng khi KH không còn mã nào khác
+const QRM_CACHE = new Map();
+function qrMiss(m, c, ty, i){
+  let M = QRM_CACHE.get(m);
+  if (!M){ M = new Map(); const at = new Map(), seen = new Set(), late = [], put = (k, q) => (M.get(k) || M.set(k, []).get(k)).push(q);
+    for (const x of (AI[m] || {}).a || []) at.set(String(x[3]), x[0]);
+    const ks = [...new Set([...Object.keys(AI), ...Object.keys(SPVB)])].filter(k => k !== m).sort(), L = [...ks.filter(k => k < m).reverse(), ...ks.filter(k => k > m)];
+    for (const k of L) for (const x of [...((AI[k] || {}).a || []), ...(SPVB[k] || [])]){ const q = String(x[3] || ''); if (!q || seen.has(q)) continue; seen.add(q); const kk = x[0] + '|' + AI_TY[x[2]];
+      if (!at.has(q)) put(kk, q); else if (at.get(q) !== x[0]) late.push([kk, q]); }
+    late.forEach(z => put(...z)); QRM_CACHE.set(m, M); }
+  const a = M.get(c + '|' + ty) || []; return (ty === 'tu' ? a.concat(M.get(c + '|ctp') || []) : a)[i] || '';
 }
 // CCTB units of a list row and type: one per QR of the AI report (type taken from the QR), plus units of the CCTB list without a QR yet
 function ctUnits(r, t, AQ){
   if (t.k === 'kkh') return ((kkOf(CT_KM || CUR_M).get(r[0])) || []).map(o => ({qr: '', n: o[0], kq: !!o[1]}));
   const u = r[t.i] || 0, qs = AQ ? (AQ.get(r[0] + '|' + t.k) || []) : [], n = Math.max(u, qs.length), out = [];
-  for (let j = 0; j < n; j++) out.push(qs[j] || {qr: '', n: AQ ? 0 : null});
+  for (let j = 0; j < n; j++) out.push(qs[j] || {qr: AQ && AQ.m ? qrMiss(AQ.m, r[0], t.k, j - qs.length) : '', n: AQ ? 0 : null});
   return out;
 }
 // CCTB list of a month with Tủ Countertop taken from the AI report (those fridges are listed as "Tủ lạnh" in the CCTB file)
@@ -6364,7 +6376,7 @@ function aiCtx(RSx, mx){
       items.push({x: [c, ri, 5, '', '', 0], wk, n, kq: ok, two: null, why: wkK ? why : null}); }
     for (const r of ctMonthRows(m)){ if (!RS.has(r[1]) || spR.has(r[1])) continue;
       CI8.forEach((ix, t) => { const u = r[ix] || 0, k = r[0] + '|' + t, hv = have.get(k) || 0, lim = Math.max(hv, kPrev.get(k) || 0);
-        for (let j = hv; j < u; j++) items.push({x: [r[0], r[1], t, '', r[6], 0], wk: wk0, n: 0, two: AI[pm] ? j >= lim : null}); }); }
+        for (let j = hv; j < u; j++) items.push({x: [r[0], r[1], t, qrMiss(m, r[0], AI_TY[t], j - hv), r[6], 0], wk: wk0, n: 0, two: AI[pm] ? j >= lim : null}); }); }
   }
   return {a, b, m, pm, d2, A, items, hasPrev: !!AI[pm]};
 }
