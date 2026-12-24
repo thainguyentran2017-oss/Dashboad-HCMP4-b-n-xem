@@ -918,6 +918,21 @@ h1{font-size:20px!important}
       <div class="f"><label for="rkGrp">Nhóm</label><select id="rkGrp"><option value="">Retail + WS</option><option value="Retail">Retail</option><option value="WS">WS</option></select></div>
       <div class="pace" id="rkPace"></div>
     </div>
+    <style>#view-rk section.panel[hidden]{display:none!important}.rkyt tbody tr[data-rkd],#rkTable tbody tr[data-rkd]{cursor:pointer}.rkyt tr[data-rkd] td.rknm b,#rkTable tr[data-rkd] td.l b{color:#1d4ed8;text-decoration:underline;text-underline-offset:2px}.rkyt th,.rkyt td{border:1px solid #9fb3d1!important;color:#0f172a}.rkyt thead th{background:#dbeafe!important;color:#0f172a!important;text-align:center!important}.rkyt thead th.rktot{background:#fde68a!important}.rkyt thead th.rkm{background:#dcfce7!important}.rkyt tbody td{background:#fff}.rkyt tbody tr.rkws td{background:#fff7ed}.rkyt tbody tr.rkon td,#rkTable tbody tr.rkon td{background:#fef9c3!important}.rkyt tbody tr.rkavg td{background:#e0e7ff!important;font-weight:800}.rkyt td.c,.rkyt td.num{text-align:center!important}.rkyt td.rkok b{color:#15803d}.rkyt td.rkwn b{color:#b45309}.rkyt td.rklo b{color:#b91c1c}.rkyt td small{color:#334155!important}
+@media (max-width:760px){.rkyt{min-width:720px!important}#rkDTable{min-width:980px!important}.rkyt :is(th,td).rknm{position:sticky!important;left:0;z-index:3;min-width:120px;box-shadow:-6px 0 0 #fff}#rkDTable :is(th,td).rknm{min-width:64px}}</style>
+    <section class="panel" aria-labelledby="hRkY">
+      <div class="ph"><h2 id="hRkY">🏆 Top Route xuất sắc nhất năm 2026</h2></div>
+      <div class="tw"><table class="rtab rktab rkyt" id="rkYTable"></table></div>
+    </section>
+    <section class="panel" aria-labelledby="hRkN">
+      <div class="ph"><h2 id="hRkN">🥇 Route Presell xuất sắc nhất từng NPP năm 2026</h2></div>
+      <div class="tw"><table class="rtab rktab rkyt" id="rkNTable"></table></div>
+    </section>
+    <section class="panel" aria-labelledby="hRkD" id="rkDet" hidden>
+      <div class="ph"><h2 id="hRkD">Chi tiết nhân viên</h2></div>
+      <div class="tbar"><button type="button" class="xbtn vdback" id="rkDBack">← Trở lại</button><span class="sub" id="rkDN"></span></div>
+      <div class="tw"><table class="rtab rktab rkyt" id="rkDTable"></table></div>
+    </section>
     <section class="panel" aria-labelledby="hRk">
       <div class="ph"><h2 id="hRk">🏅 Xếp hạng theo kết quả SnD KPI (12 tiêu chí · 100 điểm)</h2></div>
       <div class="sspick rkby" id="rkBy" role="group" aria-label="Xếp hạng theo"><span class="lab">Xếp hạng theo</span><button type="button" data-by="npp" aria-pressed="false">NPP</button><button type="button" data-by="ss" aria-pressed="false">SS</button><button type="button" data-by="rt" aria-pressed="true">Tuyến</button></div>
@@ -5935,7 +5950,7 @@ function frzGrid(rows){ const G = []; rows.forEach((tr, y) => { G[y] = G[y] || [
 const FRZ_KH = /^(tên kh|khách hàng|tên khách hàng|tên cửa hàng|kh)$/i, FRZ_NUM = /^[\s+\-−–]*[\d.,%]+\s*(%|th|thùng)?$/i;
 function frzTable(t){
   t.querySelectorAll('.frz').forEach(c => { c.classList.remove('frz'); c.style.removeProperty('left'); c.style.removeProperty('background-color'); });
-  if (innerWidth > 760 || !t.tBodies[0] || !t.tBodies[0].rows.length) return;
+  if (t.classList.contains('rkyt') || innerWidth > 760 || !t.tBodies[0] || !t.tBodies[0].rows.length) return;
   const hr = t.tHead ? [...t.tHead.rows] : [], H = frzGrid(hr), br = [...t.tBodies[0].rows].concat(t.tFoot ? [...t.tFoot.rows] : []), B = frzGrid(br);
   let col = -1;
   for (const row of H) (row || []).forEach((c, x) => { if (col < 0 && c && c._cs === 1 && FRZ_KH.test(c.textContent.replace(/\s+/g, ' ').trim())) col = x; });
@@ -9310,7 +9325,7 @@ async function tableShotBlob(t, title, sub){
   const k = Math.max(1, Math.min(1.8, w / 1000)), pad = 24 * sc, th = 54 * sc * k, cv = document.createElement('canvas'); cv.width = shot.width + pad * 2; cv.height = shot.height + th + pad * 2;
   const c = cv.getContext('2d'); c.fillStyle = '#ffffff'; c.fillRect(0, 0, cv.width, cv.height);
   c.fillStyle = '#14281f'; c.font = `800 ${20 * sc * k}px system-ui, -apple-system, Segoe UI, Roboto, sans-serif`; c.fillText(title, pad, pad + 20 * sc * k);
-  c.fillStyle = '#4d5752'; c.font = `600 ${13 * sc * k}px system-ui, -apple-system, Segoe UI, Roboto, sans-serif`; c.fillText(`${sub ? sub + ' · ' : ''}Dashboard HCMP4 · dữ liệu đến ${dLabel(DATES[DATES.length - 1])}`, pad, pad + 44 * sc * k);
+  c.fillStyle = '#4d5752'; c.font = `600 ${13 * sc * k}px system-ui, -apple-system, Segoe UI, Roboto, sans-serif`; c.fillText(`${sub ? sub + ' · ' : ''}Dashboard HCMP4 · dữ liệu đến ${t.dataset.asof || dLabel(DATES[DATES.length - 1])}`, pad, pad + 44 * sc * k);
   c.drawImage(shot, pad, pad + th); return new Promise(r => cv.toBlob(r, 'image/png'));
 }
 function cpTarget(btn){
@@ -9366,6 +9381,7 @@ function cpTarget(btn){
       if (cnt) P.push(cnt); sub = P.join(' · ');
     } else if (cnt && !/KH/.test(sub)) sub += ' · ' + cnt;
   }
+  if (t && t.dataset.sub != null) sub = t.dataset.sub;
   return {t, title, sub};
 }
 async function cpCopy(btn){
@@ -9529,8 +9545,58 @@ function rkMet(rs, X){
   for (const [k, , wt] of RK_W){ if (p[k] === undefined){ pt[k] = undefined; continue; } wa += wt; const v = p[k] == null ? 0 : Math.max(0, Math.min(1, p[k] / (pace[k] || 1))); pt[k] = wt * v; tot += pt[k]; }
   return {p, pt, tot: wa ? tot / wa * 100 : 0, wa, n: rs.length, vol: o.aVolT, tVol: o.tVol};
 }
+/* ---------- Top Route cả năm 2026: điểm trung bình các tháng có SnD KPI, chỉ xét tuyến đủ mọi tháng và luôn có NV phụ trách ---------- */
+const RKY_Y = '2026'; let RKY = null, RKD = null, RKD_FROM = null;
+function rkYear(){
+  if (RKY) return RKY;
+  const ms = rkMonths().filter(m => m.startsWith(RKY_Y)).reverse(), S = new Map(), keep = ACT_M;
+  let last = '';
+  try { for (const m of ms){ const X = rkCtx(m); last = DATES[X.b];
+    R.map((r, i) => r.i === i ? r : Object.assign({}, r, {i})).filter(r => !r.old && X.K.t[r.code] && rkGrp(r) !== 'AFH').forEach(r => {
+      const e = S.get(r.code) || S.set(r.code, {code: r.code, m: {}}).get(r.code);
+      Object.assign(e, {npp: r.npp, ss: r.ss, dcr: r.dcr, grp: rkGrp(r)}); e.m[m] = {dcr: r.dcr, M: rkMet([r], X)}; }); } }
+  finally { useMonth(keep); }
+  const all = [...S.values()]; for (const e of all){ const v = ms.filter(m => e.m[m]).map(m => e.m[m].M); e.n = v.length; e.full = ms.every(m => e.m[m] && !/^vacant/i.test(rkNm(e.m[m].dcr))); e.avg = v.reduce((s, x) => s + x.tot, 0) / v.length; e.vol = v.reduce((s, x) => s + (x.vol || 0), 0); e.tVol = v.reduce((s, x) => s + (x.tVol || 0), 0); }
+  const top = g => all.filter(e => e.full && e.grp === g).sort((a, b) => b.avg - a.avg || b.vol / (b.tVol || 1) - a.vol / (a.tVol || 1));
+  const rt = top('Retail'), ws = top('WS'); [rt, ws].forEach(L => L.forEach((e, i) => e.rk = i + 1));
+  return RKY = {ms, S, rt, ws, last};
+}
+const rkNm = s => String(s || '').replace(/^[A-Z]{2,}\d+_/, ''), rkF = (v, d) => v == null ? '' : v.toLocaleString('vi-VN', {minimumFractionDigits: d, maximumFractionDigits: d}), rkCl = v => v >= 95 ? 'rkok' : v >= 85 ? 'rkwn' : 'rklo';
+function rkTops(){
+  const Y = rkYear(), npp = $('rkNpp').value, T = m => 'T' + +m.slice(5), span = Y.ms.length ? `${T(Y.ms[0])}–${T(Y.ms[Y.ms.length - 1])}` : '';
+  $('hRkY').textContent = `🏆 Top Route xuất sắc nhất năm ${RKY_Y} · điểm trung bình ${span}`;
+  $('hRkN').textContent = `🥇 Route Presell xuất sắc nhất từng NPP năm ${RKY_Y} · điểm trung bình ${span}`;
+  const gb = g => `<span class="rkg ${g === 'WS' ? 'ws' : 'rt'}">${g === 'WS' ? 'WS' : 'Presell'}</span>`;
+  const head = f => `<thead><tr><th>${f}</th><th class="rknm">Nhân viên</th><th>Route</th><th>NPP</th><th>SS</th><th>Nhóm</th><th class="rktot">Điểm TB năm</th>${Y.ms.map(m => `<th class="rkm">${T(m)}</th>`).join('')}<th>% SL / chỉ tiêu</th></tr></thead>`;
+  const row = (e, k) => `<tr data-rkd="${e.code}" class="${e.grp === 'WS' ? 'rkws' : ''}${RKD === e.code ? ' rkon' : ''}"><td class="c rkn">${k}</td><td class="l rknm"><b>${esc(rkNm(e.dcr))}</b></td><td class="c">${e.code}</td><td class="l">${esc(e.npp)}</td><td class="l">${esc(shortSs(e.ss))}</td><td class="c">${gb(e.grp)}</td><td class="num rktot ${rkCl(e.avg)}"><b>${rkF(e.avg, 2)}</b></td>${Y.ms.map(m => { const v = e.m[m]; return v ? `<td class="num ${rkCl(v.M.tot)}"><b>${rkF(v.M.tot, 1)}</b></td>` : '<td></td>'; }).join('')}<td class="num">${e.tVol ? pctTxt(e.vol / e.tVol) : ''}</td></tr>`;
+  $('rkYTable').innerHTML = head('Hạng') + '<tbody>' + Y.rt.slice(0, 4).map((e, i) => row(e, i + 1)).join('') + Y.ws.slice(0, 1).map(e => row(e, 'Top 1 WS')).join('') + '</tbody>';
+  const best = new Map(); Y.rt.forEach(e => { if (!best.has(e.npp)) best.set(e.npp, e); });
+  $('rkNTable').innerHTML = head('Hạng HCMP4') + '<tbody>' + [...best.values()].filter(e => !npp || e.npp === npp).map(e => row(e, e.rk)).join('') + '</tbody>';
+  for (const id of ['rkYTable', 'rkNTable', 'rkDTable']){ $(id).dataset.asof = Y.last ? dLabel(Y.last) : ''; $(id).dataset.sub = id === 'rkNTable' && npp ? 'NPP ' + npp : ''; }
+}
+function rkDetail(code, from){
+  const Y = rkYear(), e = Y.S.get(code); if (!e) return; RKD = code; RKD_FROM = from || null;
+  const ms = Y.ms.filter(m => e.m[m]), chg = new Set(ms.map(m => e.m[m].dcr)).size > 1, f0 = v => v ? Math.round(v).toLocaleString('vi-VN') : '';
+  $('hRkD').textContent = `Chi tiết ${rkNm(e.dcr)} · ${code} · NPP ${e.npp}`;
+  $('rkDN').innerHTML = `SS <b>${esc(shortSs(e.ss))}</b> · điểm TB năm <b>${rkF(e.avg, 2)}</b>` + (e.full ? ` · hạng <b>${e.rk}/${(e.grp === 'WS' ? Y.ws : Y.rt).length}</b> nhóm ${e.grp === 'WS' ? 'WS' : 'Presell'}` : e.n < Y.ms.length ? ` · mới có ${e.n}/${Y.ms.length} tháng nên chưa xét Top năm` : ' · có tháng Vacant nên không xét Top năm');
+  const cl = (v, w) => v >= w - 1e-9 ? 'rkok' : v >= w * 0.85 ? 'rkwn' : 'rklo';
+  let h = `<thead><tr><th class="rknm">Tháng</th>${chg ? '<th>Nhân viên</th>' : ''}<th>SL / chỉ tiêu (thùng)</th><th class="rktot">Tổng điểm</th>${RK_W.map(([, t, w]) => `<th class="rkc">${t.replace(/\//g, '/<wbr>')}<br><small>${w} điểm</small></th>`).join('')}</tr></thead><tbody>`;
+  for (const m of ms){ const M = e.m[m].M;
+    h += `<tr><td class="c rknm"><b>T${+m.slice(5)}</b></td>${chg ? `<td class="l">${esc(rkNm(e.m[m].dcr))}</td>` : ''}<td class="c">${f0(M.vol)} / ${f0(M.tVol)}</td><td class="num rktot ${rkCl(M.tot)}"><b>${rkF(M.tot, 1)}</b></td>${RK_W.map(([k, , w]) => M.pt[k] === undefined ? '<td class="rkc"></td>' : `<td class="num rkc ${cl(M.pt[k], w)}"><b>${rkF(M.pt[k], 1)}</b><small>${M.p[k] == null ? '' : pctTxt(M.p[k])}</small></td>`).join('')}</tr>`; }
+  h += `<tr class="rkavg"><td class="c rknm">TB năm</td>${chg ? '<td></td>' : ''}<td class="c">${f0(e.vol)} / ${f0(e.tVol)}</td><td class="num rktot"><b>${rkF(e.avg, 2)}</b></td>${RK_W.map(([k]) => { const v = ms.map(m => e.m[m].M.pt[k]).filter(x => x !== undefined); return `<td class="num rkc">${v.length ? rkF(v.reduce((a, b) => a + b, 0) / v.length, 1) : ''}</td>`; }).join('')}</tr></tbody>`;
+  $('rkDTable').innerHTML = h;
+  // bảng chi tiết hiện ngay dưới bảng vừa bấm; bấm từ danh sách chi tiết thì hiện ngay trên danh sách đó
+  const D = $('rkDet'), sec = from && from.closest('section.panel'); if (sec) sec.querySelector('#rkTable') ? sec.before(D) : sec.after(D);
+  D.hidden = false; D._open && D._open(); rkMark(); rkGo(D);
+}
+function rkMark(){ $('view-rk').querySelectorAll('tr[data-rkd]').forEach(t => t.classList.toggle('rkon', t.dataset.rkd === RKD)); }
+function rkGo(el){ requestAnimationFrame(() => { const f = $('view-rk').querySelector('.filters'), o = f ? f.getBoundingClientRect().height + 16 : 90; window.scrollTo({top: scrollY + el.getBoundingClientRect().top - o, behavior: 'smooth'}); }); }
+$('view-rk').addEventListener('click', ev => {
+  if (ev.target.closest('#rkDBack')){ const c = RKD, F = RKD_FROM; RKD = null; $('rkDet').hidden = true; rkMark(); const t = F && $(F.id) && $(F.id).querySelector(`tr[data-rkd="${c}"]`); if (t) rkGo(t); return; }
+  const tr = ev.target.closest('tr[data-rkd]'); if (tr) rkDetail(tr.dataset.rkd, tr.closest('table')); });
 function rkRender(){
   rkInit(); if (!$('rkMonth').value) return;
+  try { rkTops(); } catch(e){ console.warn('rkTops', e); }
   const m = $('rkMonth').value, X = rkCtx(m), npp = $('rkNpp').value, grp = $('rkGrp').value;
   const base = R.map((r, i) => r.i === i ? r : Object.assign({}, r, {i})).filter(r => !r.old && X.K.t[r.code] && rkGrp(r) !== 'AFH');
   // xếp hạng trên toàn khu vực HCMP4 (mọi NPP), chọn NPP chỉ lọc dòng hiển thị
@@ -9568,7 +9634,7 @@ function rkRender(){
       : by === 'ss' ? [`<td class="c rkn">${medal(x.rk)}</td>`, `<td class="c">${x.rkN}</td>`, `<td class="l">${esc(r.npp)}</td>`, `<td class="l"><b>${esc(shortSs(r.ss))}</b></td>`, `<td class="c">${gb}</td>`, `<td class="num">${x.L.length}</td>`]
       : [`<td class="c rkn">${medal(x.rk)}</td>`, `<td class="c">${x.rkN}</td>`, `<td class="l">${esc(shortSs(r.ss))}</td>`, `<td class="l"><b>${esc(r.dcr)}</b></td>`, `<td class="c">${r.code}</td>`, `<td class="c">${gb}</td>`];
     const tc = x.M.tot >= 95 ? 'rkok' : x.M.tot >= 85 ? 'rkwn' : 'rklo';
-    h += `<tr>${lc.join('')}<td class="num rktot ${tc}"><b>${f1(x.M.tot)}</b></td>${RK_W.map(([k, , w]) => cell(x, k, w)).join('')}</tr>`;
+    h += `<tr${by === 'rt' ? ` data-rkd="${r.code}"${RKD === r.code ? ' class="rkon"' : ''}` : ''}>${lc.join('')}<td class="num rktot ${tc}"><b>${f1(x.M.tot)}</b></td>${RK_W.map(([k, , w]) => cell(x, k, w)).join('')}</tr>`;
   }
   h += '</tbody>';
   $('rkTable').innerHTML = rows.length ? h : '<tbody><tr><td>Tháng này chưa có chỉ tiêu SnD KPI cho bộ lọc đã chọn.</td></tr></tbody>';
