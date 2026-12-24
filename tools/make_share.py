@@ -23,6 +23,9 @@ rep("const VIEW_LOG_URL = '';","const VIEW_LOG_URL = "+json.dumps(LOG_URL)+";")
 # bản xem: giữ quyền tải file (downloads) như bản chính
 i=s.index('<script>\nconst DATA = '); j=s.index('\n',i+9); line=s[i+9:j]
 k=line.index(';</script>'); D=json.loads(line[13:k]); D.pop('inv',None); D.pop('yy',None); D.pop('loyM',None); D.pop('tgM',None); D.pop('kkhPh',None); D.pop('kkhDup',None)
+# KHÔNG đưa số tài khoản / tên chủ thẻ vào bản xem (repo công khai)
+D['clAcc']={}; D['ttAcc']={}
+if D.get('eframe'): D['eframe']['k']={c:[e[0],'','','',e[4] if len(e)>4 else ''] for c,e in D['eframe']['k'].items()}
 _kt='/home/claude/data/klrt2026-10.js'  # KLR T10 chi tiết viếng thăm tách ra file riêng ở bản chính → gộp lại cho bản xem
 if os.path.exists(_kt) and '2026-10' in D.get('klr',{}) and 't' not in D['klr']['2026-10']:
   _t=open(_kt,encoding='utf8').read(); D['klr']['2026-10']['t']=json.loads(_t[_t.index('=')+1:].rstrip().rstrip(';'))
