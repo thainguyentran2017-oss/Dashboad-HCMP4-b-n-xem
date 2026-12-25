@@ -2168,7 +2168,7 @@ function sdoInsight(routes, a, b, per, tot, pace){
   const cur = aggregate(tr, per, 'all')[0];
   const pp = x => (x*100).toFixed(1).replace('.', ',') + '%';
   const E = [], A = [];
-  const names = {s1: 'SDO 1 · ' + sdo1Label(cur.sdo1), s2: 'SDO 2 · Sting Strawberry'};
+  const names = {s1: 'SDO 1 · ' + sdo1Label(cur.sdo1), s2: 'SDO 2 · ' + (sdoC() ? sdoC().n2 : 'Sting Strawberry')};
   const stat = {};
   for (const [k, t] of [['s1', cur.t1], ['s2', cur.t2]]){
     const c = cur[k].size, p = ratio(c, t), avg = gone ? c / gone : 0, proj = Math.min(1, (c + avg * left) / t);
@@ -4270,7 +4270,7 @@ function cmpCells(px, rs, C, k, c){
 }
 function renderCmp(px){
   const C = cmpCols(px), rs = cmpRoutes(px), mets = CMP_MET[px];
-  const lab = k => px === 's' && k === 's1' ? `SDO 1 · ${sdo1Label(new Set(rs.filter(r => r.t1 != null).map(r => r.sdo1)))} (khách)` : mets.find(x => x.k === k).t;
+  const lab = k => px === 's' && k === 's1' ? `SDO 1 · ${sdo1Label(new Set(rs.filter(r => r.t1 != null).map(r => r.sdo1)))} (khách)` : px === 's' && k === 's2' ? `SDO 2 · ${sdoC() ? sdoC().n2 : 'Sting Strawberry'} (khách)` : mets.find(x => x.k === k).t;
   const prevTxt = C.cols.filter(x => !x.yoy).map(x => `<b>${mName(x.m)}</b>` + (px === 'd' ? ` (mã CTKM DE: ${PREV[x.m].promo.join(', ')})` : '')).join(', ');
   $(px+'CmpNote').innerHTML = (C.cols.length
       ? `Lũy kế ${mName(C.m)} từ đầu tháng đến <b>${dLabel(DATES[dayRange(px)[1]])}</b>, so với cùng kỳ (cùng số ngày) và cả tháng của ${prevTxt}. Tháng trước tính theo đúng cách tính tháng này, với Rawdata và DS khách hàng của tháng đó` +
@@ -5054,15 +5054,17 @@ async function domShot(node, o = {}){
   let H = h; if (o.trim){ clone.style.height = 'auto'; clone.style.maxHeight = 'none'; clone.style.overflow = 'visible';
     clone.querySelectorAll('tr, td, th, thead, tbody, tfoot').forEach(e => { e.style.height = 'auto'; e.style.minHeight = '0'; e.style.blockSize = 'auto'; e.style.maxHeight = 'none'; });
     H = Math.ceil(h * 1.6) + 120; }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${H}"><foreignObject x="0" y="0" width="100%" height="100%">${new XMLSerializer().serializeToString(clone)}</foreignObject></svg>`;
+  const wx = o.trim ? Math.ceil(w * 1.15) + 40 : w; // bề ngang cũng vẽ dư rồi cắt phần trắng → không mất cột cuối
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${wx}" height="${H}"><foreignObject x="0" y="0" width="100%" height="100%">${new XMLSerializer().serializeToString(clone)}</foreignObject></svg>`;
   const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
-  const cv = document.createElement('canvas'); cv.width = w * scale; cv.height = H * scale; const c = cv.getContext('2d');
+  const cv = document.createElement('canvas'); cv.width = wx * scale; cv.height = H * scale; const c = cv.getContext('2d');
   c.fillStyle = o.backgroundColor || '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.scale(scale, scale); c.drawImage(img, 0, 0);
   if (!o.trim) return cv;
   // cắt phần trắng phía dưới
   let y = cv.height - 1; const W2 = cv.width, blank = yy => { const d = c.getImageData(0, yy, W2, 1).data; for (let i = 0; i < d.length; i += 16) if (d[i] < 245 || d[i + 1] < 245 || d[i + 2] < 245) return false; return true; };
   while (y > 0 && blank(y)) y -= 4; while (y < cv.height - 1 && !blank(y + 1)) y++;
-  const out = document.createElement('canvas'); out.width = W2; out.height = Math.min(cv.height, y + 2 + 2 * scale); out.getContext('2d').drawImage(cv, 0, 0); return out;
+  const x0 = w * scale, hh = Math.min(cv.height, y + 2 + 2 * scale), ex = c.getImageData(x0, 0, W2 - x0, hh).data, ew = W2 - x0; let xr = -1; for (let i = 0; i < ex.length; i += 4) if (ex[i] < 245 || ex[i + 1] < 245 || ex[i + 2] < 245){ const q = (i / 4) % ew; if (q > xr) xr = q; }
+  const out = document.createElement('canvas'); out.width = xr < 0 ? x0 : Math.min(W2, x0 + xr + 2 * scale); out.height = hh; out.getContext('2d').drawImage(cv, 0, 0); return out;
 }
 let xlsxLib = null;
 function loadExcel(){ return Promise.resolve(MiniXL); } // built in: no outside library, so the dashboard can be shared
@@ -7241,7 +7243,7 @@ function renderSl(){
       return `<td class="l"><b>${lab}</b></td><td class="num">${fmt(L.length)}</td>` + BK.slice(0, 3).map((b, i) => cell(cnt(L, b[0]), npp, b[0], i ? '' : ' bl')).join('') + cell(o, npp, 'o', ' bt') +
         BK.slice(3).map((b, i) => cell(cnt(L, b[0]), npp, b[0], i ? '' : ' bl')).join('') + cell(n, npp, 'n', ' bt') + cell(o + n, npp, 'all', ' bl bt') +
         cell(L.filter(x => x.nw).length, npp, 'nw', ' bl') + cell(L.filter(x => x.nw && bkOf(x)).length, npp, 'nwb', ' bt nwb'); };
-    $('eLSumNote').innerHTML = `<b>Tổng hợp theo NPP</b> · số KH DE theo mức sản lượng BQ 3 tháng (thùng) · ${ls.value ? 'loại hình <b>' + esc(ls.value) + '</b>' : 'tất cả loại hình'} · bấm vào số để lọc danh sách KH bên dưới · <b>Mới mở SL lớn</b> = KH mới mở (chỉ có SL T10) đạt OFF ≥ 20 / ON ≥ 10 thùng`;
+    $('eLSumNote').innerHTML = `<b>Tổng hợp theo NPP</b> · số KH DE theo mức sản lượng BQ 3 tháng (thùng) · ${ls.value ? 'loại hình <b>' + esc(ls.value) + '</b>' : 'tất cả loại hình'} · bấm vào số để lọc danh sách KH bên dưới · <b>Mới mở SL lớn</b> = KH mới mở (chỉ có SL ${mShort(X.ms[0])}) đạt OFF ≥ 20 / ON ≥ 10 thùng`;
     $('eLSum').innerHTML = `<thead><tr><th rowspan="2">NPP</th><th rowspan="2">Số KH DE</th><th colspan="4" class="gq bl">OFF · BQ 3 tháng</th><th colspan="4" class="gs bl">ON · BQ 3 tháng</th><th rowspan="2" class="gx bl">Tổng KH<br>OFF + ON</th><th colspan="2" class="gn bl">KH mới mở</th></tr><tr>` +
       BK.slice(0, 3).map((b, i) => `<th class="gq${i ? '' : ' bl'}">${b[4]}</th>`).join('') + '<th class="gq">Tổng OFF</th>' + BK.slice(3).map((b, i) => `<th class="gs${i ? '' : ' bl'}">${b[4]}</th>`).join('') + '<th class="gs">Tổng ON</th><th class="gn bl">Số KH<br>mới mở</th><th class="gn">Mới mở<br>SL lớn</th></tr></thead><tbody>' +
       npps.map(n => `<tr>${row(esc(n), base.filter(x => x.r.npp === n), n)}</tr>`).join('') + `</tbody><tfoot><tr>${row('Tổng', base, '')}</tr></tfoot>`; }
@@ -9717,7 +9719,7 @@ if (location.hash === '#de') setTab('de', true);
     ['Tiến độ chuẩn (coverage)', 'Áp cho ASO, DE: 2 tuần đầu 60% · tuần 3 80% · tuần 4 90% · tuần cuối 100%.'],
     ['Tiến độ chuẩn SDO', 'Theo số ngày bán hàng: số ngày bán đã qua ÷ tổng ngày bán hàng của tháng (trừ Chủ nhật), giống Volume.'],
     ['Xếp hạng (12 tiêu chí)', 'Điểm = % hoàn thành × điểm đạt 100% (tối đa đủ điểm): Volume 15, ASO Coverage 8, StrikeCall/R/D 6, Dropsize 6, SKU/Order 6, SKU/Outlet 6, Vol hàng màu/LRB 5 ((SL LRB − AQF) ÷ SL LRB), Club Silver 9, Titan/VIP Tết 9 (KH đăng ký có mua), SDO 1 9, SDO 2 9 (KH bao phủ ÷ chỉ tiêu), Kết quả CCTB 12 (tủ/kệ đạt). Chọn Tất cả nhóm: xếp hạng chung Retail + WS; chọn 1 nhóm: xếp hạng trong nhóm đó.'], ['ASO / ASO Coverage', 'Số khách hàng có mua hàng (có sản lượng) trong kỳ. Ở phần chỉ tiêu SnD KPI tính như công ty: Route List = KH từng mua ≥2 thùng/tháng ở 3 tháng trước; ASO Coverage = KH Route List mua ≥2 thùng trong tháng; Mở mới = KH mới mua ≥2 thùng; KH mua dưới 2 thùng là Outlet Potential. 1 đơn = 1 KH trong 1 ngày. Tháng đã có file SnD KPI thì dùng đúng số của file.'], ['% Bao phủ', 'ASO ÷ số KH trong danh sách tuyến (ASO HH).'],
-    ['SDO 1 / SDO 2', 'Số KH mua sản phẩm chương trình SDO của tháng (T11: Revive / Tea+, mỗi đơn từ 1 thùng).'],
+    ['SDO 1 / SDO 2', 'Số KH mua sản phẩm chương trình SDO của tháng (T12: Revive / Coffee Energy, mỗi đơn từ 1 thùng).'],
     ['DE', 'KH Segment D, E mua gói CTKM DE của tháng. "Thiếu 1–2 tầng": KH đã mua nhưng còn thiếu 1–2 nhóm SP để đủ gói.'],
     ['VPO', 'Sản lượng ÷ ASO (thùng / khách).'], ['Dropsize', 'Sản lượng ÷ số đơn hàng (thùng / đơn).'],
     ['Strike call', 'Số đơn trong lịch / tuyến / ngày bán hàng.'], ['ĐH ngoài lịch', 'Số đơn lấy ngoài lịch / tuyến / ngày.'],
@@ -9975,7 +9977,7 @@ function dsRender(){
 }
 $('dsBtn').addEventListener('click', () => { const p = $('dsPanel'), v = p.hidden; if (v) dsRender(); p.hidden = !v; $('dsBtn').setAttribute('aria-expanded', String(v)); });
 if ((DATA.rawLast && Object.values(DATA.rawLast.d).some(d => d < DATA.dates[DATA.dates.length - 1]))) $('dsBtn').textContent = '📋 Tình trạng dữ liệu ⚠';
-$('notes').innerHTML = `<b>Cách tính.</b> ${sdoC(CUR_M) ? `Từ T11/2026: SDO 1 là ${sdoC(CUR_M).n1} và SDO 2 là ${sdoC(CUR_M).n2} (tất cả vị / bao bì); KH được tính bao phủ khi mua tối thiểu 1 thùng sản phẩm trong một đơn hàng. T10/2026 trở về trước: ` : ''}SDO 1 là Rockstar với NPP có chỉ tiêu Rockstar, và Sting Strawberry Boost (Sting Dâu Ít đường, PET + CAN) với NPP có chỉ tiêu Sting Dâu Bạc. SDO 2 là Sting Strawberry thường, chai nhựa và lon (không gồm chai thủy tinh và Boost). Chỉ tiêu lấy theo tuyến trong file chỉ tiêu tháng. Bao phủ là số khách hàng khác nhau có sản lượng đi giao &gt; 0, gồm cả đơn Confirmed và Open. DE tính trên khách Segment D, E và gán theo tuyến trong danh sách khách hàng; mã CTKM DE: ${DATA.promo.join(', ')}. Tiến độ chuẩn = số ngày đã qua / số ngày trong tháng. Bộ lọc SDO và DE độc lập với nhau.`;
+$('notes').innerHTML = `<b>Cách tính.</b> ${sdoC(CUR_M) ? `T${+CUR_M.slice(5)}/${CUR_M.slice(0, 4)}: SDO 1 là ${sdoC(CUR_M).n1} và SDO 2 là ${sdoC(CUR_M).n2} (tất cả vị / bao bì); KH được tính bao phủ khi mua tối thiểu 1 thùng sản phẩm trong một đơn hàng. T10/2026 trở về trước: ` : ''}SDO 1 là Rockstar với NPP có chỉ tiêu Rockstar, và Sting Strawberry Boost (Sting Dâu Ít đường, PET + CAN) với NPP có chỉ tiêu Sting Dâu Bạc. SDO 2 là Sting Strawberry thường, chai nhựa và lon (không gồm chai thủy tinh và Boost). Chỉ tiêu lấy theo tuyến trong file chỉ tiêu tháng. Bao phủ là số khách hàng khác nhau có sản lượng đi giao &gt; 0, gồm cả đơn Confirmed và Open. DE tính trên khách Segment D, E và gán theo tuyến trong danh sách khách hàng; mã CTKM DE: ${DATA.promo.join(', ')}. Tiến độ chuẩn = số ngày đã qua / số ngày trong tháng. Bộ lọc SDO và DE độc lập với nhau.`;
 
 // dòng cảnh báo NPP chưa đủ Rawdata (chỉ khi xem tháng hiện tại, chỉ các tab dùng Rawdata)
 const RAWMISS_SKIP = new Set(['ai', 'klr', 'inv', 'can']);
@@ -10988,6 +10990,25 @@ bgView();
     v('.vqb') + '{display:inline-block;min-width:26px;text-align:center;border:1.5px solid #dc2626;background:#fee2e2;color:#991b1b;border-radius:7px;padding:1px 6px;font-weight:800}' + '@media (max-width:1480px){' + v('tbody tr td:not(.vgp)') + '{padding:3px 2px!important;font-size:11.5px!important}' + v('thead th') + '{font-size:10px!important}' + v('thead th small') + '{font-size:9px!important}' + v(':is(td,th).vnm0') + '{width:118px;min-width:110px}' + v('.vqb') + '{min-width:20px;padding:0 4px}' + v(':is(th,td).vgp') + '{width:6px!important;min-width:6px!important;max-width:6px!important}' + '}' + '@media (max-width:1320px){' + v('tbody tr td:not(.vgp)') + '{padding:3px 1px!important;font-size:11px!important}' + v('thead th') + '{font-size:9.5px!important;letter-spacing:0!important}' + v(':is(td,th).vnm0') + '{width:100px;min-width:96px}' + '}' + v('td.nbc') + '{cursor:pointer}' + v('td.nbc:hover .vqb') + '{background:#dc2626;color:#fff}';
   ['tLTable', 'lLTable', 'tTable', 'lTable'].forEach(id => { const tb = $(id); if (!tb) return; let busy = false; const go = () => { if (busy || (/Table$/.test(id) && !/LTable/.test(id) && !tb.classList.contains('vq'))) return; busy = true; try { mark(tb); } finally { setTimeout(() => busy = false, 0); } };
     go(); new MutationObserver(go).observe(tb, {childList: true, subtree: true}); });
+})();
+</script>
+<script>
+/* Tự thu vừa bề ngang: bảng rộng hơn khung thì thu nhỏ vừa đủ (tối thiểu 75%), chỉ trên máy tính; Copy ảnh / Excel không bị ảnh hưởng */
+(function(){
+  const st = document.createElement('style'); st.textContent = '@media (min-width:761px){[data-fz]>table{zoom:var(--fz)!important}}'; document.head.appendChild(st);
+  const seen = new WeakMap(), dirty = new WeakSet(); let tm = null, all = false, shot = 0;
+  // lúc Copy ảnh: trả bảng về cỡ thật rồi thu lại
+  const wrap = n => { const o = window[n]; if (typeof o !== 'function' || o._fz) return; const f = async function(...a){ const P = [...document.querySelectorAll('[data-fz]')]; shot++; P.forEach(x => delete x.dataset.fz);
+    try { return await o.apply(this, a); } finally { shot--; P.forEach(x => { if (x.style.getPropertyValue('--fz')) x.dataset.fz = '1'; }); if (!shot) go(); } }; f._fz = 1; window[n] = f; };
+  function fit(){ if (shot) return; wrap('tableShotBlob'); wrap('domShot'); const v = document.querySelector('.view:not([hidden])'); if (!v || innerWidth < 761) return;
+    const L = [...v.querySelectorAll('table')].filter(t => t.parentElement && !t.parentElement.closest('table') && t.offsetWidth && t.parentElement.children.length === 1);
+    const re = L.filter(t => all || dirty.has(t) || seen.get(t) !== t.parentElement.clientWidth); all = false;
+    re.forEach(t => { const p = t.parentElement; if (p.dataset.fz){ delete p.dataset.fz; p.style.removeProperty('--fz'); } });
+    const M = re.map(t => [t, t.parentElement.clientWidth, t.offsetWidth]);
+    M.forEach(([t, c, w]) => { dirty.delete(t); seen.set(t, c); if (c > 500 && w > c + 2){ t.parentElement.style.setProperty('--fz', Math.max(.75, Math.floor(c / w * 990) / 1000)); t.parentElement.dataset.fz = '1'; } }); }
+  const go = () => { clearTimeout(tm); tm = setTimeout(() => { try { fit(); } catch(e){ console.warn('fit', e); } }, 120); };
+  new MutationObserver(ms => { for (const m of ms){ const t = m.type === 'childList' && m.target.closest && m.target.closest('table'); if (t) dirty.add(t); } go(); }).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class']});
+  addEventListener('resize', () => { all = true; go(); }); go();
 })();
 </script>
 <script src="data/dup2026-12.js?v=2112"></script>
